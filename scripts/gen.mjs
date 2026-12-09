@@ -345,7 +345,8 @@ operationsTs += `} as const satisfies Record<string, OperationDef>;
 export type OperationId = keyof typeof operations;
 `;
 
-// models.ts: the SDK form of every component schema, and of each operation's query parameters.
+// models.ts: the SDK form of the component schemas and query parameters of the operations the SDK
+// exposes (docs/11 §3: `x-reatch-phase` ≤ 1 and an `x-reatch-sdk-method`), and of the webhook events.
 // Schemas reached only from request bodies are inputs (date-times accept `Date | string`); the others
 // are what the API returns. Error bodies are read in wire form and get no model.
 function collectRefs(value, out) {
@@ -362,12 +363,14 @@ function collectRefs(value, out) {
     for (const item of Object.values(value)) collectRefs(item, out);
   }
 }
+const SDK_PHASE = 1;
+const exposed = (sdkMethod, phase) => sdkMethod !== null && phase !== null && phase <= SDK_PHASE;
 const inputRefs = new Set();
 const outputRefs = new Set();
 for (const item of Object.values(doc.paths)) {
   for (const method of HTTP_METHODS) {
     const op = item[method];
-    if (!op) continue;
+    if (!op || !exposed(op['x-reatch-sdk-method'] ?? null, op['x-reatch-phase'] ?? null)) continue;
     collectRefs(op.requestBody, inputRefs);
     for (const [status, response] of Object.entries(op.responses ?? {})) if (/^2\d\d$/.test(status)) collectRefs(response, outputRefs);
   }
@@ -397,8 +400,8 @@ for (const name of Object.keys(schemas).sort()) {
   if (input) modelsTs += `\n${comment}export type ${output ? `${name}Input` : name} = SdkInput<Schemas[${JSON.stringify(name)}]>;\n`;
 }
 for (const op of operations) {
-  if (op.queryShape === null) continue;
-  modelsTs += `\n/** The query parameters of \`${op.sdkMethod ?? op.operationId}\`. */\nexport type ${pascal(op.operationId)}Params = SdkInput<Query<${JSON.stringify(op.operationId)}>>;\n`;
+  if (op.queryShape === null || !exposed(op.sdkMethod, op.phase)) continue;
+  modelsTs += `\n/** The query parameters of \`${op.sdkMethod}\`. */\nexport type ${pascal(op.operationId)}Params = SdkInput<Query<${JSON.stringify(op.operationId)}>>;\n`;
 }
 
 // types.ts: openapi-typescript, with date-time strings branded.

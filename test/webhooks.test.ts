@@ -157,6 +157,29 @@ describe('webhooks.verify', () => {
     expect(reatch.webhooks.verify({ payload: padded.subarray(4, 4 + bytes.length), headers: headers(), secret: SECRET })).toMatchObject({ id: 'evt_1' });
   });
 
+  it('verifies the same with the body as an ArrayBuffer (await request.arrayBuffer())', () => {
+    at(NOW);
+    const bytes = new TextEncoder().encode(BODY);
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    expect(buffer).toBeInstanceOf(ArrayBuffer);
+    expect(reatch.webhooks.verify({ payload: buffer, headers: headers(), secret: SECRET })).toMatchObject({ id: 'evt_1', data: { subject: 'Bestätigung ✓ 🥐' } });
+  });
+
+  it('splits webhook-signature lines joined with ", " (repeated header lines), without accepting trailing data', () => {
+    at(NOW);
+    const repeated = new Headers({ 'webhook-id': 'evt_1', 'webhook-timestamp': String(NOW) });
+    repeated.append('webhook-signature', sign(BODY, OTHER_SECRET));
+    repeated.append('webhook-signature', sign(BODY));
+    expect(repeated.get('webhook-signature')).toContain(', v1,');
+    expect(reatch.webhooks.verify({ payload: BODY, headers: repeated, secret: SECRET })).toMatchObject({ id: 'evt_1' });
+    for (const signature of [`${sign(BODY, OTHER_SECRET)},${sign(BODY)}`, `${sign(BODY)}, ${sign(BODY, OTHER_SECRET)}`, `v2,abc, ${sign(BODY)}`]) {
+      expect(reatch.webhooks.verify({ payload: BODY, headers: headers(signature), secret: SECRET }), signature).toMatchObject({ id: 'evt_1' });
+    }
+    for (const signature of [`${sign(BODY)},extra`, `${sign(BODY)}, extra`, `${sign(BODY, OTHER_SECRET)}, ${sign(BODY)},extra`]) {
+      expect(rejection(() => reatch.webhooks.verify({ payload: BODY, headers: headers(signature), secret: SECRET })), signature).toBeInstanceOf(WebhookVerificationError);
+    }
+  });
+
   it('reads headers from a Headers instance and from a plain object with mixed-case names (Review Focus 5)', () => {
     at(NOW);
     const mixed = { 'Webhook-Id': 'evt_1', 'WEBHOOK-TIMESTAMP': String(NOW), 'Webhook-Signature': sign(BODY), 'Content-Type': 'application/json' };

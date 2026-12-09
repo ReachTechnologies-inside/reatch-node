@@ -117,3 +117,16 @@ describe('generated shapes', () => {
     >();
   });
 });
+
+describe('generated models', () => {
+  const models = readFileSync(new URL('../src/generated/models.ts', import.meta.url), 'utf8');
+
+  it('exports query parameter types only for operations the SDK exposes (phase ≤ 1, with a method)', () => {
+    const exported = [...models.matchAll(/^export type (\w+Params) =/gm)].map((m) => m[1]);
+    const expected = all
+      .filter((op) => op.queryShape !== null && op.sdkMethod !== null && op.phase !== null && op.phase <= 1)
+      .map((op) => `${op.operationId[0]!.toUpperCase()}${op.operationId.slice(1)}Params`);
+    expect(exported.sort()).toEqual(expected.sort());
+    expect(exported).not.toContain('DownloadAttachmentParams');
+  });
+});

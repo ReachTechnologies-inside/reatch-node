@@ -35,10 +35,10 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "coverage": "node scripts/coverage.mjs"
+    "coverage": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/coverage.mjs"
   },
   "peerDependencies": {
-    "@react-email/render": ">=1.0.0"
+    "@react-email/render": "^1.0.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
     "@react-email/render": {
@@ -51,5 +51,9 @@
     "tsup": "8.5.1",
     "typescript": "5.9.3",
     "vitest": "3.2.7"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "fsevents": false
   }
 }

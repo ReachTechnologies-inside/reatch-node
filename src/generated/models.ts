@@ -258,9 +258,6 @@ export type WebhookList = Sdk<Schemas["WebhookList"]>;
 
 export type WebhookSecretRotated = Sdk<Schemas["WebhookSecretRotated"]>;
 
-/** The query parameters of `downloadAttachment`. */
-export type DownloadAttachmentParams = SdkInput<Query<"downloadAttachment">>;
-
 /** The query parameters of `apiKeys.list`. */
 export type ListApiKeysParams = SdkInput<Query<"listApiKeys">>;
 

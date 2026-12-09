@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 re@ch
 
-import type { APIPromise, RequestOptions } from '../http.ts';
+import type { APIPromise, HttpClient, RequestOptions } from '../http.ts';
 import type {
   Attachment,
   AttachmentList,
@@ -17,7 +17,6 @@ import type {
   SearchEmailsBody,
   SendEmailBody,
 } from '../generated/models.ts';
-import type { HttpClient } from '../http.ts';
 import type { PagePromise } from '../pagination.ts';
 import { renderEmails, type ReactEmailField } from '../react.ts';
 import { APIResource, call, callWith, page, type Item } from './resource.ts';

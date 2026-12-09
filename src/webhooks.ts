@@ -19,8 +19,11 @@ import { hmacSha256 } from './hmac.ts';
 export type WebhookHeaders = Headers | Record<string, string | readonly string[] | undefined>;
 
 export interface VerifyWebhookParams {
-  /** The raw request body exactly as received: a string, or its bytes (`Buffer`, `Uint8Array`). Never re-serialised JSON. */
-  payload: string | Uint8Array;
+  /**
+   * The raw request body exactly as received: a string, or its bytes (`Buffer`, `Uint8Array`, or the
+   * `ArrayBuffer` of `await request.arrayBuffer()`). Never re-serialised JSON.
+   */
+  payload: string | Uint8Array | ArrayBuffer;
   /** Reads `webhook-id`, `webhook-timestamp` and `webhook-signature`. */
   headers: WebhookHeaders;
   /** The endpoint's signing secret, `whsec_…`. */
@@ -83,7 +86,8 @@ function secretKey(secret: unknown): Uint8Array {
 function payloadBytes(payload: unknown): Uint8Array {
   if (typeof payload === 'string') return new TextEncoder().encode(payload);
   if (payload instanceof Uint8Array) return payload; // also a Buffer
-  throw new TypeError('webhooks.verify: payload must be the raw body as a string, Buffer or Uint8Array, never parsed and re-serialised JSON.');
+  if (payload instanceof ArrayBuffer) return new Uint8Array(payload);
+  throw new TypeError('webhooks.verify: payload must be the raw body as a string, Buffer, Uint8Array or ArrayBuffer, never parsed and re-serialised JSON.');
 }
 
 function base64(bytes: Uint8Array): string {
@@ -124,8 +128,11 @@ export function verifyWebhook(params: VerifyWebhookParams): WebhookEvent {
 
   const expected = `v1,${base64(hmacSha256(key, [new TextEncoder().encode(`${id}.${timestamp}.`), body]))}`;
   let matched = false;
-  // Every candidate is compared (no early exit), so the time taken does not tell which one matched.
-  for (const candidate of signatures.split(/\s+/)) {
+  // Signatures are space-separated; repeated header lines arrive joined with ", " (Fetch `Headers`), so a
+  // comma also separates before a `v<n>,` token. A comma followed by anything else stays in the candidate,
+  // so `v1,<valid>,extra` is refused. Every candidate is compared (no early exit), so the time taken does
+  // not tell which one matched.
+  for (const candidate of signatures.split(/\s+|,\s*(?=v\d+,)/)) {
     if (constantTimeEqual(candidate, expected)) matched = true;
   }
   if (!matched) throw new WebhookVerificationError('No webhook-signature matches the payload: check the secret, and pass the raw body.');
