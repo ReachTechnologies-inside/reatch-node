@@ -314,11 +314,11 @@ Releases are off until beta. `.github/workflows/release.yml` has two jobs, each 
 | Switch | Turns on |
 |---|---|
 | Repository variable `RELEASE_ENABLED=true` | **release-please** on every push to `main`: it opens or updates a release pull request from the conventional commits (the version in `package.json` and `src/version.ts`, `CHANGELOG.md`), and creates the tag and GitHub release when that pull request is merged. |
-| Repository variable `PUBLISH_ENABLED=true` | **npm publish** of a version that has a GitHub release and is not on npm yet: `npm publish --provenance --access public`, after the drift check, typecheck, tests, coverage and build (CI has run the conformance suite on the same commit). Needs `RELEASE_ENABLED`. |
+| Repository variable `PUBLISH_ENABLED=true` | **npm publish** of a version that has a GitHub release and is not on npm yet: `npm publish --provenance --access public`, after the drift check, typecheck, tests, coverage, build and the full conformance suite pass in the same job on the released commit. Needs `RELEASE_ENABLED`, and the `CONFORMANCE_READ_TOKEN` secret: without it the job fails instead of publishing. |
 
-- **Token.** The organisation does not let GitHub Actions open pull requests with the built-in token, so release-please uses the secret `RELEASE_PLEASE_TOKEN` (a fine-grained token for this repository with contents, pull requests and issues write access). Without it the job falls back to the built-in token and fails when it tries to open the pull request.
+- **Token.** Opening release pull requests needs a `RELEASE_PLEASE_TOKEN` secret with permission to create pull requests (a fine-grained token for this repository with contents, pull requests and issues write access).
 - **npm.** Publishing authenticates with npm trusted publishing (OIDC, the job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `reatch`. No npm token is stored.
-- **At beta, the founder** removes `"private": true` from `package.json` (npm refuses to publish a private package), sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`.
+- **At beta, a maintainer** removes `"private": true` from `package.json` (npm refuses to publish a private package), sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`.
 
 ## Licence
 
