@@ -3,6 +3,14 @@
 
 import { modeFromKey, readEnv, resolveConfig, type ClientOptions, type Mode } from './config.ts';
 import { HttpClient } from './http.ts';
+import { ApiKeys } from './resources/api-keys.ts';
+import { Batch } from './resources/batch.ts';
+import { Domains } from './resources/domains.ts';
+import { Emails } from './resources/emails.ts';
+import { Privacy } from './resources/privacy.ts';
+import { Suppressions } from './resources/suppressions.ts';
+import { Usage } from './resources/usage.ts';
+import { Webhooks } from './resources/webhooks.ts';
 
 let httpOfClient: (client: Reatch) => HttpClient;
 
@@ -20,6 +28,14 @@ let httpOfClient: (client: Reatch) => HttpClient;
 export class Reatch {
   /** `live` or `test` from the key prefix (`rch_live_`, `rch_test_`); null without a recognised key. */
   readonly mode: Mode | null;
+  readonly emails: Emails;
+  readonly batch: Batch;
+  readonly domains: Domains;
+  readonly apiKeys: ApiKeys;
+  readonly webhooks: Webhooks;
+  readonly suppressions: Suppressions;
+  readonly privacy: Privacy;
+  readonly usage: Usage;
   readonly #http: HttpClient;
 
   static {
@@ -29,7 +45,16 @@ export class Reatch {
   constructor(apiKey?: string, options: ClientOptions = {}) {
     const config = resolveConfig(apiKey, options, readEnv());
     this.mode = modeFromKey(config.apiKey);
-    this.#http = new HttpClient(config, options.fetch ? { fetch: options.fetch } : {});
+    const http = new HttpClient(config, options.fetch ? { fetch: options.fetch } : {});
+    this.#http = http;
+    this.emails = new Emails(http);
+    this.batch = new Batch(http);
+    this.domains = new Domains(http);
+    this.apiKeys = new ApiKeys(http);
+    this.webhooks = new Webhooks(http);
+    this.suppressions = new Suppressions(http);
+    this.privacy = new Privacy(http);
+    this.usage = new Usage(http);
   }
 }
 

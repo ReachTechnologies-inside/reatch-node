@@ -141,6 +141,14 @@ export class WebhookVerificationError extends ReatchError {
   override name = 'WebhookVerificationError';
 }
 
+/**
+ * A `react` email could not be rendered: `@react-email/render` is not installed, the component threw,
+ * or `html` was given as well. Raised before any request is sent.
+ */
+export class ReactRenderError extends ReatchError {
+  override name = 'ReactRenderError';
+}
+
 /** The client is configured wrongly (no API key, a base URL that is not an http(s) URL). */
 export class ConfigurationError extends ReatchError {
   override name = 'ConfigurationError';

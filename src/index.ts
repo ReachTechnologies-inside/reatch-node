@@ -18,9 +18,15 @@ export {
   PermissionDeniedError,
   QuotaExceededError,
   RateLimitError,
+  ReactRenderError,
   ReatchError,
   SendRateRestrictedError,
   TimeoutError,
   WebhookVerificationError,
 } from './errors.ts';
+export type { ReactEmailField, ReactEmailNode } from './react.ts';
+export type { UnknownWebhookEvent, VerifyWebhookParams, WebhookHeaders } from './webhooks.ts';
+export type { SendEmailParams } from './resources/emails.ts';
+export type { SendBatchParams } from './resources/batch.ts';
+export type * from './generated/models.ts';
 export { VERSION } from './version.ts';

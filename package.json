@@ -34,7 +34,16 @@
     "pin-openapi": "node scripts/pin-openapi.mjs",
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coverage": "node scripts/coverage.mjs"
+  },
+  "peerDependencies": {
+    "@react-email/render": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@react-email/render": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "22.20.7",

@@ -10,6 +10,7 @@
 //                  which fields become `Date`.
 //   operations.ts  one OperationDef per operationId: method, path, SDK method, parameters, shape ids,
 //                  response kind and list kind (paged with cursors, or unpaged).
+//   models.ts      the SDK form (camelCase, `Date`) of each component schema and query, for the public types.
 //   shapes.ts      the case-conversion shapes of every operation's query, request and response and
 //                  of the webhook event, and of the component schemas they use: which properties exist (by wire name), which values
 //                  are maps (keys never converted), arrays or date-times. Unions merge their props.
@@ -21,6 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import openapiTS, { astToString } from 'openapi-typescript';
 import ts from 'typescript';
+import { SCALAR, merge, typedScalar } from './shape-merge.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const docPath = join(root, 'openapi', 'openapi.json');
@@ -66,7 +68,6 @@ function typesOf(schema) {
 // Shapes
 // ---------------------------------------------------------------------------------------------
 
-const SCALAR = Object.freeze({ kind: 'scalar' });
 const componentShapes = new Map(); // name -> shape (memoised; the same object everywhere)
 const building = new Set();
 
@@ -81,28 +82,13 @@ function componentShape(name) {
   return shape;
 }
 
-/** Merges two shapes of a union. A scalar adds nothing; other kinds must agree. */
-function merge(a, b, where) {
-  if (a === b) return a;
-  if (a.kind === 'scalar') return b;
-  if (b.kind === 'scalar') return a;
-  if (a.kind !== b.kind) throw new Error(`${where}: a union mixes ${a.kind} and ${b.kind}; decide how to convert it`);
-  if (a.kind === 'array') return { kind: 'array', items: merge(a.items, b.items, `${where}[]`) };
-  if (a.kind === 'object') {
-    const props = { ...a.props };
-    for (const [key, shape] of Object.entries(b.props)) {
-      props[key] = key in props ? merge(props[key], shape, `${where}.${key}`) : shape;
-    }
-    return { kind: 'object', props };
-  }
-  return a; // map, date
-}
-
 function shapeOf(schema, where) {
   if (schema === undefined || schema === true || schema === false) return SCALAR;
   if (schema.$ref) return componentShape(refName(schema.$ref));
-  let shape = SCALAR;
   const types = typesOf(schema).filter((t) => t !== 'null');
+  const scalarTypes = types.filter((t) => ['string', 'integer', 'number', 'boolean'].includes(t));
+  // A typed scalar remembers its types, so a union member that is a date-time can refuse it (shape-merge.mjs).
+  let shape = scalarTypes.length > 0 && schema.format !== 'date-time' ? typedScalar(scalarTypes) : SCALAR;
   if (schema.properties) {
     const props = {};
     for (const [key, sub] of Object.entries(schema.properties)) props[key] = shapeOf(sub, `${where}.${key}`);
@@ -359,6 +345,62 @@ operationsTs += `} as const satisfies Record<string, OperationDef>;
 export type OperationId = keyof typeof operations;
 `;
 
+// models.ts: the SDK form of every component schema, and of each operation's query parameters.
+// Schemas reached only from request bodies are inputs (date-times accept `Date | string`); the others
+// are what the API returns. Error bodies are read in wire form and get no model.
+function collectRefs(value, out) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectRefs(item, out);
+  } else if (typeof value === 'object' && value !== null) {
+    if (typeof value.$ref === 'string') {
+      const name = refName(value.$ref);
+      if (!out.has(name)) {
+        out.add(name);
+        collectRefs(schemas[name], out);
+      }
+    }
+    for (const item of Object.values(value)) collectRefs(item, out);
+  }
+}
+const inputRefs = new Set();
+const outputRefs = new Set();
+for (const item of Object.values(doc.paths)) {
+  for (const method of HTTP_METHODS) {
+    const op = item[method];
+    if (!op) continue;
+    collectRefs(op.requestBody, inputRefs);
+    for (const [status, response] of Object.entries(op.responses ?? {})) if (/^2\d\d$/.test(status)) collectRefs(response, outputRefs);
+  }
+}
+collectRefs(doc.webhooks, outputRefs);
+
+function docComment(text, indent = '') {
+  if (typeof text !== 'string' || text.trim() === '') return '';
+  const lines = text.trim().replaceAll('*/', '*\\/').split('\n');
+  return `${indent}/**\n${lines.map((line) => `${indent} * ${line}`.trimEnd()).join('\n')}\n${indent} */\n`;
+}
+
+const pascal = (id) => id[0].toUpperCase() + id.slice(1);
+let modelsTs = `${HEADER}
+import type { Sdk, SdkInput } from '../convert.ts';
+import type { components, operations } from './types.ts';
+
+type Schemas = components['schemas'];
+type Query<Id extends keyof operations> = NonNullable<operations[Id]['parameters']['query']>;
+`;
+for (const name of Object.keys(schemas).sort()) {
+  const output = outputRefs.has(name);
+  const input = inputRefs.has(name);
+  if (!output && !input) continue;
+  const comment = docComment(schemas[name].description);
+  if (output) modelsTs += `\n${comment}export type ${name} = Sdk<Schemas[${JSON.stringify(name)}]>;\n`;
+  if (input) modelsTs += `\n${comment}export type ${output ? `${name}Input` : name} = SdkInput<Schemas[${JSON.stringify(name)}]>;\n`;
+}
+for (const op of operations) {
+  if (op.queryShape === null) continue;
+  modelsTs += `\n/** The query parameters of \`${op.sdkMethod ?? op.operationId}\`. */\nexport type ${pascal(op.operationId)}Params = SdkInput<Query<${JSON.stringify(op.operationId)}>>;\n`;
+}
+
 // types.ts: openapi-typescript, with date-time strings branded.
 const DATE_TIME = ts.factory.createTypeReferenceNode('DateTimeString');
 const NULL = ts.factory.createLiteralTypeNode(ts.factory.createNull());
@@ -381,4 +423,5 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'types.ts'), typesTs);
 writeFileSync(join(outDir, 'operations.ts'), operationsTs);
 writeFileSync(join(outDir, 'shapes.ts'), shapesTs);
+writeFileSync(join(outDir, 'models.ts'), modelsTs);
 console.log(`generated ${operations.length} operations and ${componentShapes.size} component shapes into src/generated`);

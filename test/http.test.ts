@@ -2,7 +2,7 @@
 // Copyright (c) 2026 re@ch
 import { describe, expect, it } from 'vitest';
 import { resolveConfig, type ClientOptions } from '../src/config.ts';
-import { ApiError, ConnectionError, InvalidRequestError, NotFoundError, RateLimitError, SendRateRestrictedError, TimeoutError } from '../src/errors.ts';
+import { ApiError, ConfigurationError, ConnectionError, InvalidRequestError, NotFoundError, RateLimitError, SendRateRestrictedError, TimeoutError } from '../src/errors.ts';
 import { APIPromise, HttpClient, userAgent } from '../src/http.ts';
 import { operations } from '../src/generated/operations.ts';
 import { VERSION } from '../src/version.ts';
@@ -156,6 +156,17 @@ describe('idempotency', () => {
     expect(response.idempotentReplayed).toBe(true);
   });
 
+  it('keeps the same key across a retry when the caller passes an AbortSignal that never aborts', async () => {
+    const controller = new AbortController();
+    const { http, requests } = client([{ status: 503, body: apiError('api_error', 'service_unavailable') }, { networkError: true }, { status: 201, body: EMAIL_CREATED }]);
+    await send(http, { signal: controller.signal });
+    expect(requests).toHaveLength(3);
+    const key = requests[0]!.headers.get('idempotency-key');
+    expect(key).toMatch(UUID_V4);
+    expect(requests.map((r) => r.headers.get('idempotency-key'))).toEqual([key, key, key]);
+    expect(controller.signal.aborted).toBe(false);
+  });
+
   it.each([
     ['GET', operations.getEmail],
     ['PATCH', operations.updateEmail],
@@ -244,7 +255,16 @@ describe('retries through the HTTP core', () => {
     const { http, delays } = client([{ status: 429, body: apiError('rate_limit_error', 'rate_limited') }, { status: 201, body: EMAIL_CREATED }]);
     await send(http);
     expect(delays).toEqual([250]);
-    expect(RateLimitError).toBeDefined();
+  });
+
+  it('a 429 rate_limited on every attempt raises RateLimitError after the retries', async () => {
+    const limited = { status: 429, body: apiError('rate_limit_error', 'rate_limited') };
+    const { http, requests } = client([limited, limited, limited]);
+    const err = await send(http).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RateLimitError);
+    expect(err).not.toBeInstanceOf(SendRateRestrictedError);
+    expect(err).toMatchObject({ status: 429, code: 'rate_limited' });
+    expect(requests).toHaveLength(3);
   });
 });
 
@@ -308,5 +328,45 @@ describe('missing key', () => {
     const http = new HttpClient(resolveConfig(undefined, {}, {}), { fetch: fake.fetch });
     await expect(send(http)).rejects.toThrow(/REATCH_API_KEY/);
     expect(fake.requests).toHaveLength(0);
+  });
+});
+
+describe('per-request options are validated like the client options', () => {
+  for (const [name, value] of [
+    ['maxRetries', Number.NaN],
+    ['maxRetries', -1],
+    ['maxRetries', Number.POSITIVE_INFINITY],
+    ['maxRetries', '2'],
+    ['timeout', Number.NaN],
+    ['timeout', 0],
+    ['timeout', Number.NEGATIVE_INFINITY],
+  ] as const) {
+    it(`${name}: ${String(value)} → ConfigurationError, nothing sent`, async () => {
+      const { http, requests } = client([{ status: 500, body: {} }, { status: 500, body: {} }]);
+      await expect(send(http, { [name]: value })).rejects.toMatchObject({ constructor: ConfigurationError, message: expect.stringContaining(name) });
+      expect(requests).toHaveLength(0);
+    });
+  }
+
+  it('a fractional maxRetries is floored, as on the client', async () => {
+    const { http, requests } = client([{ status: 500, body: {} }, { status: 500, body: {} }, { status: 500, body: {} }]);
+    await expect(send(http, { maxRetries: 1.9 })).rejects.toBeInstanceOf(ApiError);
+    expect(requests).toHaveLength(2);
+  });
+});
+
+describe('query encoding', () => {
+  it('a Date in a query parameter is sent as RFC 3339 in UTC', async () => {
+    const { http, requests } = client([{ status: 200, body: { object: 'list', data: [], has_more: false } }]);
+    await http.request(operations.listEmails, { query: { createdAfter: new Date('2026-12-01T01:00:00+01:00') } });
+    expect(requests[0]!.query.get('created_after')).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('an object in a form parameter is refused with a TypeError, never sent as [object Object]', async () => {
+    const { http, requests } = client([{ status: 200, body: {} }]);
+    await expect(http.request(operations.listEmails, { query: { status: { a: 1 } } })).rejects.toMatchObject({ constructor: TypeError, message: expect.stringContaining('status') });
+    await expect(http.request(operations.listEmails, { query: { status: [{ a: 1 }] } })).rejects.toBeInstanceOf(TypeError);
+    await expect(http.request(operations.listEmails, { query: { tag: { nested: { a: 1 } } } })).rejects.toMatchObject({ constructor: TypeError, message: expect.stringContaining('tag[nested]') });
+    expect(requests).toHaveLength(0);
   });
 });

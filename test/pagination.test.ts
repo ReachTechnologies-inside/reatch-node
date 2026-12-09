@@ -35,6 +35,13 @@ describe('pagination', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('a page keeps the list envelope: object, and fields of a newer API release under their wire names', async () => {
+    const { http } = client([{ status: 200, body: { object: 'list', has_more: false, next_cursor: null, prev_cursor: null, total_estimate: 7, data: [] } }]);
+    const first = await requestPage(http, operations.listEmails, {});
+    expect(first).toMatchObject({ object: 'list', hasMore: false, total_estimate: 7, data: [] });
+    expect(typeof first.nextPage).toBe('function');
+  });
+
   it('iterates across three pages, sending each cursor back unchanged with the filters of the first call', async () => {
     const odd = 'eyJpZCI6IjEyMyJ9+/=&x y';
     const { http, requests } = client([page(['e1', 'e2'], odd), page(['e3'], 'cur_3'), page(['e4'], null)]);

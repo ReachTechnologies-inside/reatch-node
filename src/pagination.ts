@@ -9,7 +9,9 @@
 import type { OperationDef } from './generated/operations.ts';
 import { APIPromise, type HttpClient, type RequestArgs, type WithResponse } from './http.ts';
 
+/** One page of a list. Envelope fields of a newer API release are kept too, under their wire names. */
 export interface Page<T> {
+  object: 'list';
   data: T[];
   hasMore: boolean;
   /** Pass back unchanged to get the next (older) page; null on the last page. */
@@ -31,6 +33,7 @@ export class PagePromise<T> extends APIPromise<Page<T>> implements AsyncIterable
 }
 
 interface ListBody<T> {
+  object?: 'list';
   data?: T[];
   hasMore?: boolean;
   nextCursor?: string | null;
@@ -54,6 +57,8 @@ export function requestPage<T>(http: HttpClient, op: OperationDef, args: Request
     const hasMore = data?.hasMore === true;
     const nextCursor = data?.nextCursor ?? null;
     const page: Page<T> = {
+      ...data,
+      object: 'list',
       data: data?.data ?? [],
       hasMore,
       nextCursor,

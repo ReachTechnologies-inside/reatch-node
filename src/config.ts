@@ -76,7 +76,8 @@ export function apiRoot(base: string, source: string): string {
   return `${url.origin}${path}${API_VERSION_PREFIX}`;
 }
 
-function checkedNumber(value: number | undefined, name: string, fallback: number, min: number): number {
+/** `value`, or `fallback` when undefined; a non-number, NaN, ±Infinity or a value below `min` throws. */
+export function checkedNumber(value: number | undefined, name: string, fallback: number, min: number): number {
   if (value === undefined) return fallback;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min) {
     throw new ConfigurationError(`${name} must be a number of at least ${min}, got ${String(value)}.`);

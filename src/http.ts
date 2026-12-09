@@ -6,7 +6,7 @@
 // response (convert.ts) and maps error responses to typed errors (errors.ts). Nothing is sent
 // anywhere but the configured API.
 
-import type { ResolvedConfig } from './config.ts';
+import { checkedNumber, type ResolvedConfig } from './config.ts';
 import { fromWire, toWire } from './convert.ts';
 import { ApiError, ConfigurationError, ConnectionError, ReatchError, TimeoutError, errorFromResponse } from './errors.ts';
 import type { OperationDef } from './generated/operations.ts';
@@ -161,16 +161,25 @@ export interface HttpDeps {
   random?: () => number;
 }
 
+/** A query value as text: a `Date` as RFC 3339 in UTC; an object has no form encoding and throws. */
+function queryText(op: OperationDef, name: string, value: unknown): string {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'object' || typeof value === 'function' || typeof value === 'symbol') {
+    throw new TypeError(`${op.sdkMethod ?? op.operationId}: the query parameter ${name} must be a string, number or boolean (or a list of them).`);
+  }
+  return String(value);
+}
+
 function encodeQuery(op: OperationDef, query: Record<string, unknown>): string {
   const parts: string[] = [];
   const add = (name: string, value: unknown) => {
     if (value === undefined || value === null) return;
-    parts.push(`${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`);
+    parts.push(`${encodeURIComponent(name)}=${encodeURIComponent(queryText(op, name, value))}`);
   };
   for (const [name, value] of Object.entries(query)) {
     if (op.query[name] === 'deepObject' && typeof value === 'object' && value !== null) {
       for (const [key, inner] of Object.entries(value)) {
-        if (inner !== undefined && inner !== null) parts.push(`${encodeURIComponent(name)}[${encodeURIComponent(key)}]=${encodeURIComponent(String(inner))}`);
+        if (inner !== undefined && inner !== null) parts.push(`${encodeURIComponent(name)}[${encodeURIComponent(key)}]=${encodeURIComponent(queryText(op, `${name}[${key}]`, inner))}`);
       }
     } else if (Array.isArray(value)) {
       for (const item of value) add(name, item);
@@ -208,11 +217,16 @@ export class HttpClient {
       throw new ConfigurationError('No API key: pass one to new Reatch(apiKey) or set the REATCH_API_KEY environment variable.');
     }
     const options = args.options ?? {};
+    // The same rule as the client options: NaN retries would never stop, a NaN timeout would fire at once.
+    const maxRetries = Math.floor(checkedNumber(options.maxRetries, 'maxRetries', this.config.maxRetries, 0));
+    // setTimeout fires at once above 2^31 − 1 ms; cap there (about 24.8 days).
+    const timeout = Math.min(checkedNumber(options.timeout, 'timeout', this.config.timeout, 1), 2_147_483_647);
     const url = this.#url(op, args);
     const headers: Record<string, string> = {
       Authorization: `Bearer ${apiKey}`,
       'User-Agent': userAgent(),
-      Accept: 'application/json',
+      // A file download may be CSV or JSON; errors are JSON either way.
+      Accept: op.responseType === 'binary' ? '*/*' : 'application/json',
     };
     let body: string | undefined;
     if (op.requestShape !== null && args.body !== undefined) {
@@ -221,9 +235,6 @@ export class HttpClient {
     }
     if (op.idempotent) headers['Idempotency-Key'] = options.idempotencyKey ?? uuid();
 
-    const maxRetries = options.maxRetries ?? this.config.maxRetries;
-    // setTimeout fires at once above 2^31 − 1 ms; cap there (about 24.8 days).
-    const timeout = Math.min(options.timeout ?? this.config.timeout, 2_147_483_647);
     const signal = options.signal;
     for (let attempt = 0; ; attempt += 1) {
       if (signal?.aborted) throw signal.reason;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 re@ch
+
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
