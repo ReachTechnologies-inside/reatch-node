@@ -1,0 +1,116 @@
+# Releases, off until beta (README "Releasing"). Each job has its own switch, a repository variable:
+#
+#   RELEASE_ENABLED=true  release-please: creates the tag and GitHub release of a merged release pull
+#                         request, then opens or updates the next release pull request from the
+#                         conventional commits on main.
+#   PUBLISH_ENABLED=true  npm publish (with provenance) of a released version that is not on npm yet.
+#
+# The organisation forbids GitHub Actions from opening pull requests with GITHUB_TOKEN, so release-please
+# uses the RELEASE_PLEASE_TOKEN secret when it is set. Publishing uses npm trusted publishing (OIDC): no
+# npm token is stored. npm refuses to publish while package.json has "private": true.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  RELEASE_PLEASE: release-please@17.12.0
+
+jobs:
+  release-please:
+    if: vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Reads release-please-config.json and .release-please-manifest.json from the repository.
+      - name: Tag and release a merged release pull request
+        env:
+          TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+        run: >-
+          npx --yes "$RELEASE_PLEASE" github-release --token "$TOKEN" --repo-url "$GITHUB_REPOSITORY"
+          --target-branch "$GITHUB_REF_NAME"
+          --config-file release-please-config.json --manifest-file .release-please-manifest.json
+
+      - name: Open or update the release pull request
+        env:
+          TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+        run: >-
+          npx --yes "$RELEASE_PLEASE" release-pr --token "$TOKEN" --repo-url "$GITHUB_REPOSITORY"
+          --target-branch "$GITHUB_REF_NAME"
+          --config-file release-please-config.json --manifest-file .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: npm 11.19.0
+        run: npm install --global npm@11.19.0
+
+      - name: Version to publish
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::v$version has no GitHub release: nothing to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(npm view "reatch@$version" version 2> /dev/null)" ]; then
+            echo "::notice::reatch@$version is already on npm."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package is public
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          node -e "if (require('./package.json').private) { console.log('::error::package.json has \"private\": true; remove it to publish (README, Releasing).'); process.exit(1); }"
+
+      - name: Install
+        if: steps.version.outputs.publish == 'true'
+        run: npm ci
+
+      - name: Checks
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          npm run gen:check
+          npm run typecheck
+          npm test
+          npm run coverage
+          npm run build
+
+      - name: Publish
+        if: steps.version.outputs.publish == 'true'
+        run: npm publish --provenance --access public
