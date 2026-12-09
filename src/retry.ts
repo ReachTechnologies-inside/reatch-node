@@ -5,14 +5,15 @@
 //
 //   retried      network errors, per-attempt timeouts, 408, 409 idempotency_request_in_progress /
 //                resource_locked, 429 (below), 500, 502, 503, 504
-//   429          daily_quota_exceeded / monthly_quota_exceeded: never; otherwise retried unless
-//                Retry-After is over 60 s, in which case the error is raised at once
+//   429          only rate_limited and send_rate_restricted, and only when Retry-After is missing
+//                (backoff) or ≤ 60 s; over 60 s they are raised at once. Every other 429 (the quota
+//                codes, an unknown code, a body that is not a re@ch error) is raised at once.
 //   delay        Retry-After when given and ≤ 60 s, else random(0, min(8 s, 0.5 s × 2^attempt))
 //
 // Every method is safe to retry: GET, PATCH, PUT and DELETE are idempotent and every POST carries an
 // Idempotency-Key that stays the same across the attempts of one call.
 
-import { ConnectionError, QUOTA_CODES, ReatchError, TimeoutError, parseRetryAfter } from './errors.ts';
+import { ConnectionError, ReatchError, TimeoutError, parseRetryAfter } from './errors.ts';
 
 export { parseRetryAfter };
 
@@ -23,6 +24,7 @@ const BACKOFF_CAP_MS = 8_000;
 
 const RETRIED_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRIED_CONFLICTS = new Set(['idempotency_request_in_progress', 'resource_locked']);
+const RETRIED_RATE_LIMITS = new Set(['rate_limited', 'send_rate_restricted']);
 
 export interface RetryDecision {
   retry: boolean;
@@ -68,7 +70,7 @@ export function shouldRetry(failure: unknown, attempt: number, deps: RetryDeps =
 
   const retryAfter = parseRetryAfter(headers?.get('retry-after') ?? null, deps.now ?? Date.now());
   if (status === 429) {
-    if (code !== null && QUOTA_CODES.has(code)) return NO;
+    if (code === null || !RETRIED_RATE_LIMITS.has(code)) return NO;
     if (retryAfter !== null && retryAfter > RETRY_AFTER_CEILING_SECONDS) return NO;
   }
   if (retryAfter !== null && retryAfter <= RETRY_AFTER_CEILING_SECONDS) {

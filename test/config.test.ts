@@ -42,9 +42,9 @@ describe('resolveConfig', () => {
     ['https://proxy.internal/reatch', 'https://proxy.internal/reatch/v1'],
     ['https://proxy.internal/a/b/', 'https://proxy.internal/a/b/v1'],
     ['http://127.0.0.1:4010', 'http://127.0.0.1:4010/v1'],
-    // /v1 is appended once, even when the caller already wrote it.
-    ['https://api.reatch.eu/v1', 'https://api.reatch.eu/v1'],
-    ['https://proxy.internal/reatch/v1/', 'https://proxy.internal/reatch/v1'],
+    // The base URL is the origin without the version: /v1 is always appended, also after a /v1 prefix.
+    ['https://x.example/v1', 'https://x.example/v1/v1'],
+    ['https://proxy.internal/reatch/v1/', 'https://proxy.internal/reatch/v1/v1'],
   ])('base URL %s → %s', (given, root) => {
     expect(resolveConfig('k', { baseUrl: given }, {}).baseUrl).toBe(root);
     expect(resolveConfig('k', {}, { REATCH_BASE_URL: given }).baseUrl).toBe(root);

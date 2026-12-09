@@ -124,6 +124,22 @@ describe('shouldRetry: not retried', () => {
     expect(decide(failure(status, apiError(type, code)))).toEqual({ retry: false, delayMs: 0 });
   });
 
+  it('429 with an unknown code, even without Retry-After', () => {
+    expect(decide(failure(429, apiError('rate_limit_error', 'concurrency_limited')))).toEqual({ retry: false, delayMs: 0 });
+    expect(decide(failure(429, apiError('rate_limit_error', 'concurrency_limited'), { 'Retry-After': '1' })).retry).toBe(false);
+  });
+
+  it('429 with a body that is not a re@ch error (invalid_response)', () => {
+    const html = errorFromResponse(429, new Headers({ 'Content-Type': 'text/html' }), '<html>Too Many Requests</html>', NOW);
+    expect(html.code).toBe('invalid_response');
+    expect(decide(html)).toEqual({ retry: false, delayMs: 0 });
+  });
+
+  it('a bare 429 Response (no code)', () => {
+    expect(decide(new Response(null, { status: 429 }))).toEqual({ retry: false, delayMs: 0 });
+    expect(decide(new Response(null, { status: 429, headers: { 'Retry-After': '1' } })).retry).toBe(false);
+  });
+
   it('a 409 without a code (no JSON body)', () => {
     expect(decide(new Response(null, { status: 409 })).retry).toBe(false);
   });

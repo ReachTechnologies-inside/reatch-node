@@ -71,9 +71,9 @@ export function apiRoot(base: string, source: string): string {
   if (url.search || url.hash || url.username || url.password) {
     throw new ConfigurationError(`${source} must not carry a query, a fragment or credentials, got ${JSON.stringify(base)}.`);
   }
-  let path = url.pathname.replace(/\/+$/, '');
-  if (!path.endsWith(API_VERSION_PREFIX)) path += API_VERSION_PREFIX;
-  return `${url.origin}${path}`;
+  // The base URL is the origin (and prefix) without the version: /v1 is always appended, once.
+  const path = url.pathname.replace(/\/+$/, '');
+  return `${url.origin}${path}${API_VERSION_PREFIX}`;
 }
 
 function checkedNumber(value: number | undefined, name: string, fallback: number, min: number): number {

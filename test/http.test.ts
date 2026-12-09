@@ -212,6 +212,18 @@ describe('retries through the HTTP core', () => {
     expect(requests).toHaveLength(1);
   });
 
+  it('a 429 with an unknown code or a non-re@ch body is raised at once', async () => {
+    const unknown = client([{ status: 429, body: apiError('rate_limit_error', 'concurrency_limited') }, { status: 201, body: EMAIL_CREATED }]);
+    await expect(send(unknown.http)).rejects.toMatchObject({ constructor: RateLimitError, status: 429, code: 'concurrency_limited' });
+    expect(unknown.requests).toHaveLength(1);
+    expect(unknown.delays).toEqual([]);
+
+    const html = client([{ status: 429, body: '<html>Too Many Requests</html>' }, { status: 201, body: EMAIL_CREATED }]);
+    await expect(send(html.http)).rejects.toMatchObject({ constructor: ApiError, status: 429, code: 'invalid_response' });
+    expect(html.requests).toHaveLength(1);
+    expect(html.delays).toEqual([]);
+  });
+
   it('4xx other than the listed ones are raised at once', async () => {
     const { http, requests } = client([{ status: 404, body: apiError('not_found_error', 'resource_not_found') }]);
     await expect(http.request(operations.getEmail, { path: { id: 'e1' } })).rejects.toBeInstanceOf(NotFoundError);
