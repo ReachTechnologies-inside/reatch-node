@@ -3,11 +3,13 @@
 #   RELEASE_ENABLED=true  release-please: creates the tag and GitHub release of a merged release pull
 #                         request, then opens or updates the next release pull request from the
 #                         conventional commits on main.
-#   PUBLISH_ENABLED=true  npm publish (with provenance) of a released version that is not on npm yet.
+#   PUBLISH_ENABLED=true  npm publish (with provenance) of a released version that is not on npm yet, after
+#                         the checks and the full conformance suite pass on the released commit.
 #
-# The organisation forbids GitHub Actions from opening pull requests with GITHUB_TOKEN, so release-please
-# uses the RELEASE_PLEASE_TOKEN secret when it is set. Publishing uses npm trusted publishing (OIDC): no
-# npm token is stored. npm refuses to publish while package.json has "private": true.
+# Opening release pull requests needs the RELEASE_PLEASE_TOKEN secret, a token allowed to create pull
+# requests. Publishing uses npm trusted publishing (OIDC): no npm token is stored. It also needs the
+# CONFORMANCE_READ_TOKEN secret (read access to reatch-sdk-conformance); without it publishing fails.
+# npm refuses to publish while package.json has "private": true.
 name: release
 
 on:
@@ -59,13 +61,17 @@ jobs:
     needs: release-please
     if: vars.PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write # npm trusted publishing and provenance
+    defaults:
+      run:
+        working-directory: reatch-node
     steps:
       - uses: actions/checkout@v7
         with:
+          path: reatch-node
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -98,6 +104,17 @@ jobs:
         run: |
           node -e "if (require('./package.json').private) { console.log('::error::package.json has \"private\": true; remove it to publish (README, Releasing).'); process.exit(1); }"
 
+      # A release is never published without the conformance suite passing on this commit.
+      - name: Conformance token
+        if: steps.version.outputs.publish == 'true'
+        env:
+          CONFORMANCE_READ_TOKEN: ${{ secrets.CONFORMANCE_READ_TOKEN }}
+        run: |
+          if [ -z "$CONFORMANCE_READ_TOKEN" ]; then
+            echo "::error::CONFORMANCE_READ_TOKEN is not set: the conformance suite cannot run, so the release is not published."
+            exit 1
+          fi
+
       - name: Install
         if: steps.version.outputs.publish == 'true'
         run: npm ci
@@ -110,6 +127,25 @@ jobs:
           npm test
           npm run coverage
           npm run build
+
+      - uses: actions/checkout@v7
+        if: steps.version.outputs.publish == 'true'
+        with:
+          repository: ${{ github.repository_owner }}/reatch-sdk-conformance
+          token: ${{ secrets.CONFORMANCE_READ_TOKEN }}
+          path: reatch-sdk-conformance
+          persist-credentials: false
+
+      # Builds dist/ (the reatch-conformance command).
+      - name: Install the conformance suite
+        if: steps.version.outputs.publish == 'true'
+        working-directory: reatch-sdk-conformance
+        run: npm ci
+
+      - name: Conformance (Node 24)
+        if: steps.version.outputs.publish == 'true'
+        working-directory: reatch-sdk-conformance
+        run: npx reatch-conformance run --harness "node --experimental-strip-types --disable-warning=ExperimentalWarning ../reatch-node/conformance/harness.ts"
 
       - name: Publish
         if: steps.version.outputs.publish == 'true'
