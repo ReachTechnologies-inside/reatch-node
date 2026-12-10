@@ -309,15 +309,15 @@ CI (`.github/workflows/ci.yml`) runs all of this on Node 22 and 24, and the conf
 
 ## Releasing
 
-Releases are off until beta. `.github/workflows/release.yml` has two jobs, each behind its own switch:
+Releases are off until beta. `.github/workflows/release.yml` has two switches:
 
 | Switch | Turns on |
 |---|---|
 | Repository variable `RELEASE_ENABLED=true` | **release-please** on every push to `main`: it opens or updates a release pull request from the conventional commits (the version in `package.json` and `src/version.ts`, `CHANGELOG.md`), and creates the tag and GitHub release when that pull request is merged. |
-| Repository variable `PUBLISH_ENABLED=true` | **npm publish** of a version that has a GitHub release and is not on npm yet: `npm publish --provenance --access public`, after the drift check, typecheck, tests, coverage, build and the full conformance suite pass in the same job on the released commit. Needs `RELEASE_ENABLED`, and the `CONFORMANCE_READ_TOKEN` secret: without it the job fails instead of publishing. |
+| Repository variable `PUBLISH_ENABLED=true` | **npm publish** of a version that has a GitHub release and is not on npm yet, in two jobs. **build** (read-only permissions) runs the drift check, typecheck, tests, coverage, build and the full conformance suite on the released commit, then `npm pack`s the tarball as a workflow artifact. **publish** (`id-token: write`) checks out nothing and runs no project code: it downloads that tarball, checks its `package.json` (name, version, not `private`) and runs `npm publish <tarball> --provenance --access public`. Needs `RELEASE_ENABLED`, and the `CONFORMANCE_READ_TOKEN` secret: without it the build job fails instead of publishing. |
 
 - **Token.** Opening release pull requests needs a `RELEASE_PLEASE_TOKEN` secret with permission to create pull requests (a fine-grained token for this repository with contents, pull requests and issues write access).
-- **npm.** Publishing authenticates with npm trusted publishing (OIDC, the job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `reatch`. No npm token is stored.
+- **npm.** Publishing authenticates with npm trusted publishing (OIDC, the publish job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `reatch`. No npm token is stored.
 - **At beta, a maintainer** removes `"private": true` from `package.json` (npm refuses to publish a private package), sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`.
 
 ## Licence

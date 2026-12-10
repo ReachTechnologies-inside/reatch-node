@@ -6,6 +6,11 @@
 #   PUBLISH_ENABLED=true  npm publish (with provenance) of a released version that is not on npm yet, after
 #                         the checks and the full conformance suite pass on the released commit.
 #
+# Publishing is two jobs. build (contents: read only) installs, runs the checks and the full
+# conformance suite, and packs the npm tarball as a workflow artifact. publish (id-token: write) checks
+# out nothing and runs no project code: it downloads that tarball and publishes it, so no install
+# script or test can mint the npm OIDC token.
+#
 # Opening release pull requests needs the RELEASE_PLEASE_TOKEN secret, a token allowed to create pull
 # requests. Publishing uses npm trusted publishing (OIDC): no npm token is stored. It also needs the
 # CONFORMANCE_READ_TOKEN secret (read access to reatch-sdk-conformance); without it publishing fails.
@@ -57,14 +62,16 @@ jobs:
           --target-branch "$GITHUB_REF_NAME"
           --config-file release-please-config.json --manifest-file .release-please-manifest.json
 
-  publish:
+  build:
     needs: release-please
     if: vars.PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write # npm trusted publishing and provenance
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
     defaults:
       run:
         working-directory: reatch-node
@@ -77,9 +84,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
 
-      # Trusted publishing needs npm 11.5.1 or later.
+      # The same npm as the publish job, so the packed tarball is what it would have packed.
       - name: npm 11.19.0
         run: npm install --global npm@11.19.0
 
@@ -89,6 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "::notice::v$version has no GitHub release: nothing to publish."
             echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -99,6 +106,7 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Fails early; the publish job checks the packed package.json again.
       - name: Package is public
         if: steps.version.outputs.publish == 'true'
         run: |
@@ -147,6 +155,70 @@ jobs:
         working-directory: reatch-sdk-conformance
         run: npx reatch-conformance run --harness "node --experimental-strip-types --disable-warning=ExperimentalWarning ../reatch-node/conformance/harness.ts"
 
-      - name: Publish
+      - name: Pack
         if: steps.version.outputs.publish == 'true'
-        run: npm publish --provenance --access public
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          npm pack --pack-destination "$RUNNER_TEMP/package"
+          test -f "$RUNNER_TEMP/package/reatch-$VERSION.tgz"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.version.outputs.publish == 'true'
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/package/reatch-${{ steps.version.outputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  # Holds id-token: write, so it checks out nothing and runs no project code (no npm ci, no npm scripts:
+  # npm publish of a tarball runs none).
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true' && vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: npm 11.19.0
+        run: npm install --global npm@11.19.0
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/package
+
+      - name: Package to publish
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tarball="$RUNNER_TEMP/package/reatch-$VERSION.tgz"
+          if [ "$(find "$RUNNER_TEMP/package" -type f | wc -l)" -ne 1 ] || [ ! -f "$tarball" ]; then
+            echo "::error::the npm-package artifact must hold exactly reatch-$VERSION.tgz."
+            exit 1
+          fi
+          tar -xzOf "$tarball" package/package.json | node -e "
+            const pkg = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+            if (pkg.name !== 'reatch' || pkg.version !== process.env.VERSION) {
+              console.log('::error::the tarball holds ' + pkg.name + '@' + pkg.version + ', not reatch@' + process.env.VERSION + '.');
+              process.exit(1);
+            }
+            if (pkg.private) {
+              console.log('::error::the packed package.json has \"private\": true; remove it to publish (README, Releasing).');
+              process.exit(1);
+            }"
+
+      - name: Publish
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: npm publish "$RUNNER_TEMP/package/reatch-$VERSION.tgz" --provenance --access public --ignore-scripts
