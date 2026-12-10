@@ -98,6 +98,21 @@ console.log(email.status, email.createdAt.toISOString());
 
 Every request, response and event type is exported: `import type { Email, Domain, WebhookEvent } from 'reatch'`.
 
+## Calling any operation
+
+`reatch.request()` calls any path with a request in wire form (snake_case names, dates as strings) and gives the answer back untouched, with no name or date conversion in either direction:
+
+```ts
+import { Reatch } from 'reatch';
+
+const reatch = new Reatch();
+
+const failed = await reatch.request('GET', '/emails', { query: { status: 'failed' } });
+const sent = await reatch.request('POST', '/emails', { body: { from: 'lena@acme.eu', to: ['jonas@example.de'], subject: 'Hi', text: 'Hi' } });
+```
+
+The path starts with `/` and sits below the base URL; encode path segments yourself. In `query`, arrays are repeated (`to=a&to=b`) and plain objects are sent as `tag[k]=v`. The result is the parsed JSON, `null` for an empty body, or a `Uint8Array` for a body that is not JSON. Retries, the automatic `Idempotency-Key` on POST, timeouts, typed errors and `.withResponse()` work as for the other methods.
+
 ## Errors
 
 Every method throws on failure, so a forgotten error check cannot look like a successful send. Every error extends `ReatchError`.

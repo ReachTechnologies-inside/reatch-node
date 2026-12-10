@@ -95,9 +95,9 @@ describe('Reatch configuration', () => {
     expect(requests[0]!.headers.get('authorization')).toBe('Bearer rch_test_set_after_import');
   });
 
-  it('exposes no method besides its resources', () => {
+  it('exposes no method besides request() and its resources', () => {
     const own = Object.getOwnPropertyNames(Reatch.prototype).filter((name) => name !== 'constructor');
-    expect(own).toEqual([]);
+    expect(own).toEqual(['request']);
   });
 
   it('the key argument wins over REATCH_API_KEY', async () => {

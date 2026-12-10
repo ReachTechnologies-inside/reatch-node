@@ -16,7 +16,10 @@ import { readFileSync } from 'node:fs';
 import { Reatch } from '../src/index.ts';
 
 /** Public methods that call no API operation. */
-const LOCAL_METHODS = new Map([['webhooks.verify', 'verifies a webhook signature locally']]);
+const LOCAL_METHODS = new Map([
+  ['webhooks.verify', 'verifies a webhook signature locally'],
+  ['request', 'calls any path with a wire-form request'],
+]);
 
 const doc = JSON.parse(readFileSync(new URL('../openapi/openapi.json', import.meta.url), 'utf8'));
 

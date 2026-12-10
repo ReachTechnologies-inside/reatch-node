@@ -162,24 +162,25 @@ export interface HttpDeps {
 }
 
 /** A query value as text: a `Date` as RFC 3339 in UTC; an object has no form encoding and throws. */
-function queryText(op: OperationDef, name: string, value: unknown): string {
+function queryText(label: string, name: string, value: unknown): string {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === 'object' || typeof value === 'function' || typeof value === 'symbol') {
-    throw new TypeError(`${op.sdkMethod ?? op.operationId}: the query parameter ${name} must be a string, number or boolean (or a list of them).`);
+    throw new TypeError(`${label}: the query parameter ${name} must be a string, number or boolean (or a list of them).`);
   }
   return String(value);
 }
 
-function encodeQuery(op: OperationDef, query: Record<string, unknown>): string {
+/** `label` names the call in errors; `isDeep` says which object values go in bracket form `name[key]=value`. */
+function encodeQuery(label: string, isDeep: (name: string, value: unknown) => boolean, query: Record<string, unknown>): string {
   const parts: string[] = [];
   const add = (name: string, value: unknown) => {
     if (value === undefined || value === null) return;
-    parts.push(`${encodeURIComponent(name)}=${encodeURIComponent(queryText(op, name, value))}`);
+    parts.push(`${encodeURIComponent(name)}=${encodeURIComponent(queryText(label, name, value))}`);
   };
   for (const [name, value] of Object.entries(query)) {
-    if (op.query[name] === 'deepObject' && typeof value === 'object' && value !== null) {
+    if (typeof value === 'object' && value !== null && isDeep(name, value)) {
       for (const [key, inner] of Object.entries(value)) {
-        if (inner !== undefined && inner !== null) parts.push(`${encodeURIComponent(name)}[${encodeURIComponent(key)}]=${encodeURIComponent(queryText(op, `${name}[${key}]`, inner))}`);
+        if (inner !== undefined && inner !== null) parts.push(`${encodeURIComponent(name)}[${encodeURIComponent(key)}]=${encodeURIComponent(queryText(label, `${name}[${key}]`, inner))}`);
       }
     } else if (Array.isArray(value)) {
       for (const item of value) add(name, item);
@@ -188,6 +189,12 @@ function encodeQuery(op: OperationDef, query: Record<string, unknown>): string {
     }
   }
   return parts.length > 0 ? `?${parts.join('&')}` : '';
+}
+
+/** A plain object (not an array, a Date or a class instance): the one kind of query value sent in bracket form by `request()`. */
+function isPlainObject(_name: string, value: unknown): boolean {
+  const proto = Object.getPrototypeOf(value) as unknown;
+  return proto === Object.prototype || proto === null;
 }
 
 /** Failure of one attempt before a response was read in full. */
@@ -212,38 +219,65 @@ export class HttpClient {
   }
 
   async requestWithResponse<T>(op: OperationDef, args: RequestArgs = {}): Promise<WithResponse<T>> {
-    const { apiKey } = this.config;
-    if (apiKey === null) {
-      throw new ConfigurationError('No API key: pass one to new Reatch(apiKey) or set the REATCH_API_KEY environment variable.');
-    }
-    const options = args.options ?? {};
-    // The same rule as the client options: NaN retries would never stop, a NaN timeout would fire at once.
-    const maxRetries = Math.floor(checkedNumber(options.maxRetries, 'maxRetries', this.config.maxRetries, 0));
-    // setTimeout fires at once above 2^31 − 1 ms; cap there (about 24.8 days).
-    const timeout = Math.min(checkedNumber(options.timeout, 'timeout', this.config.timeout, 1), 2_147_483_647);
     const url = this.#url(op, args);
     const headers: Record<string, string> = {
-      Authorization: `Bearer ${apiKey}`,
-      'User-Agent': userAgent(),
       // A file download may be CSV or JSON; errors are JSON either way.
       Accept: op.responseType === 'binary' ? '*/*' : 'application/json',
     };
     let body: string | undefined;
     if (op.requestShape !== null && args.body !== undefined) {
       body = JSON.stringify(toWire(args.body, shapes[op.requestShape]));
-      headers['Content-Type'] = 'application/json';
     }
-    if (op.idempotent) headers['Idempotency-Key'] = options.idempotencyKey ?? uuid();
+    return this.#send(op.method, url, headers, body, op.idempotent, args.options ?? {}, (response, bytes) => this.#parse<T>(op, response, bytes));
+  }
+
+  /**
+   * Calls any path with a wire-form request and returns the wire-form answer: no name or date
+   * conversion either way. The same key check, retries, Idempotency-Key (on every POST), timeouts,
+   * errors and User-Agent as an operation. The result kind comes from the response.
+   */
+  rawRequest<T>(method: string, path: string, params: { query?: Record<string, unknown>; body?: unknown } = {}, options: RequestOptions = {}): APIPromise<T> {
+    return new APIPromise<T>(this.#rawWithResponse<T>(method, path, params, options));
+  }
+
+  async #rawWithResponse<T>(method: string, path: string, params: { query?: Record<string, unknown>; body?: unknown }, options: RequestOptions): Promise<WithResponse<T>> {
+    if (!path.startsWith('/')) throw new TypeError(`request: the path must start with "/" (got ${JSON.stringify(path)}).`);
+    const url = `${this.config.baseUrl}${path}${params.query === undefined ? '' : encodeQuery('request', isPlainObject, params.query)}`;
+    const body = params.body === undefined ? undefined : JSON.stringify(params.body);
+    return this.#send(method, url, { Accept: 'application/json, */*;q=0.1' }, body, method === 'POST', options, (response, bytes) => this.#parseRaw<T>(response, bytes));
+  }
+
+  /** The steps every call shares: key, limits, headers, attempts with retries, error mapping. */
+  async #send<T>(
+    method: string,
+    url: string,
+    extraHeaders: Record<string, string>,
+    body: string | undefined,
+    idempotent: boolean,
+    options: RequestOptions,
+    parse: (response: Response, bytes: Uint8Array) => T,
+  ): Promise<WithResponse<T>> {
+    const { apiKey } = this.config;
+    if (apiKey === null) {
+      throw new ConfigurationError('No API key: pass one to new Reatch(apiKey) or set the REATCH_API_KEY environment variable.');
+    }
+    // The same rule as the client options: NaN retries would never stop, a NaN timeout would fire at once.
+    const maxRetries = Math.floor(checkedNumber(options.maxRetries, 'maxRetries', this.config.maxRetries, 0));
+    // setTimeout fires at once above 2^31 − 1 ms; cap there (about 24.8 days).
+    const timeout = Math.min(checkedNumber(options.timeout, 'timeout', this.config.timeout, 1), 2_147_483_647);
+    const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}`, 'User-Agent': userAgent(), ...extraHeaders };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (idempotent) headers['Idempotency-Key'] = options.idempotencyKey ?? uuid();
 
     const signal = options.signal;
     for (let attempt = 0; ; attempt += 1) {
       if (signal?.aborted) throw signal.reason;
       let failure: ReatchError;
-      const outcome = await this.#attempt(url, { method: op.method, headers, body }, timeout, signal);
+      const outcome = await this.#attempt(url, { method, headers, body }, timeout, signal);
       if (outcome instanceof ReatchError) {
         failure = outcome;
       } else if (outcome.response.ok) {
-        return { data: this.#parse<T>(op, outcome.response, outcome.bytes), response: meta(outcome.response) };
+        return { data: parse(outcome.response, outcome.bytes), response: meta(outcome.response) };
       } else {
         failure = errorFromResponse(outcome.response.status, outcome.response.headers, new TextDecoder().decode(outcome.bytes));
       }
@@ -265,7 +299,7 @@ export class HttpClient {
     });
     let query = '';
     if (args.query !== undefined && op.queryShape !== null) {
-      query = encodeQuery(op, toWire(args.query, shapes[op.queryShape]) as Record<string, unknown>);
+      query = encodeQuery(op.sdkMethod ?? op.operationId, (name) => op.query[name] === 'deepObject', toWire(args.query, shapes[op.queryShape]) as Record<string, unknown>);
     }
     return `${this.config.baseUrl}${path}${query}`;
   }
@@ -300,12 +334,16 @@ export class HttpClient {
     }
   }
 
-  #parse<T>(op: OperationDef, response: Response, bytes: Uint8Array): T {
-    if (op.responseType === 'binary') return bytes as T;
-    if (op.responseType === 'none' || bytes.length === 0) return undefined as T;
-    let body: unknown;
+  /** `request()` result: JSON as sent, `null` for no body, else the bytes. */
+  #parseRaw<T>(response: Response, bytes: Uint8Array): T {
+    if (bytes.length === 0) return null as T;
+    if (!isJson(response.headers.get('content-type'))) return bytes as T;
+    return this.#json(response, bytes) as T;
+  }
+
+  #json(response: Response, bytes: Uint8Array): unknown {
     try {
-      body = JSON.parse(new TextDecoder().decode(bytes));
+      return JSON.parse(new TextDecoder().decode(bytes));
     } catch {
       throw new ApiError(`The API answered ${response.status} with a body that is not JSON.`, {
         status: response.status,
@@ -314,8 +352,19 @@ export class HttpClient {
         headers: response.headers,
       });
     }
+  }
+
+  #parse<T>(op: OperationDef, response: Response, bytes: Uint8Array): T {
+    if (op.responseType === 'binary') return bytes as T;
+    if (op.responseType === 'none' || bytes.length === 0) return undefined as T;
+    const body = this.#json(response, bytes);
     return fromWire(body, op.responseShape === null ? undefined : shapes[op.responseShape]) as T;
   }
+}
+
+function isJson(contentType: string | null): boolean {
+  const type = (contentType ?? '').toLowerCase();
+  return type.includes('application/json') || type.includes('+json');
 }
 
 function meta(response: Response): ResponseMeta {
