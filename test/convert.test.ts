@@ -114,6 +114,15 @@ describe('fromWire', () => {
     expect(JSON.stringify(sdk.headers)).toBe(JSON.stringify(email.headers));
   });
 
+  it('parses failing_since, cutoff and residual until to Date', () => {
+    const webhook = fromWire({ failing_since: '2026-12-09T11:30:00Z', last_success_at: null }, S('Webhook')) as Record<string, unknown>;
+    expect(webhook.failingSince).toEqual(new Date('2026-12-09T11:30:00Z'));
+    expect((fromWire({ failing_since: null }, S('Webhook')) as Record<string, unknown>).failingSince).toBeNull();
+    expect((fromWire({ cutoff: '2026-12-02T00:00:00Z' }, S('PurgeRecord')) as Record<string, unknown>).cutoff).toEqual(new Date('2026-12-02T00:00:00Z'));
+    const receipt = fromWire({ residual: [{ where: 'platform_backups', until: '2027-01-08T10:02:00Z' }] }, S('ErasureReceipt')) as { residual: Array<{ until: unknown }> };
+    expect(receipt.residual[0]!.until).toEqual(new Date('2027-01-08T10:02:00Z'));
+  });
+
   it('parses dates to Date', () => {
     const sdk = fromWire(email, S('Email')) as Record<string, unknown>;
     expect(sdk.createdAt).toBeInstanceOf(Date);
@@ -169,6 +178,13 @@ describe('type-level conversion', () => {
     expectTypeOf<Email['tags']>().toEqualTypeOf<{ [key: string]: string }>();
     expectTypeOf<Email['recipients'][number]['failureReason']>().toEqualTypeOf<string | null>();
     expectTypeOf<Email>().not.toHaveProperty('reply_to');
+  });
+
+  it('types every server instant as Date: failingSince, cutoff and residual until too', () => {
+    expectTypeOf<Sdk<components['schemas']['Webhook']>['failingSince']>().toEqualTypeOf<Date | null>();
+    expectTypeOf<Sdk<components['schemas']['WebhookCreated']>['failingSince']>().toEqualTypeOf<Date | null>();
+    expectTypeOf<Sdk<components['schemas']['PurgeRecord']>['cutoff']>().toEqualTypeOf<Date>();
+    expectTypeOf<Sdk<components['schemas']['ErasureReceipt']>['residual'][number]['until']>().toEqualTypeOf<Date>();
   });
 
   it('SdkInput<W> accepts Date or string for date-times and keeps optional fields optional', () => {
