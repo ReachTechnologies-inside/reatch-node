@@ -62,6 +62,7 @@ describe('client.request()', () => {
     const answers = [
       new Response('a,b\n1,2\n', { status: 200, headers: { 'content-type': 'text/csv' } }),
       new Response(null, { status: 204 }),
+      new Response('{"a":1}', { status: 200, headers: { 'content-type': 'text/plain; x=application/json' } }),
       jsonResponse(200, '{"a":1}', { 'content-type': 'application/problem+json' }),
       jsonResponse(200, 'not json', { 'content-type': 'application/json', 'reatch-request-id': 'req_9' }),
     ];
@@ -70,9 +71,9 @@ describe('client.request()', () => {
     expect(bytes).toBeInstanceOf(Uint8Array);
     expect(new TextDecoder().decode(bytes)).toBe('a,b\n1,2\n');
     expect(await reatch.request('DELETE', '/x')).toBeNull();
+    expect(await reatch.request('GET', '/x')).toBeInstanceOf(Uint8Array);
     expect(await reatch.request('GET', '/x')).toEqual({ a: 1 });
     await expect(reatch.request('GET', '/x')).rejects.toMatchObject({ code: 'invalid_response', requestId: 'req_9' });
-    await expect(reatch.request('GET', '/x')).rejects.toBeInstanceOf(Error);
   });
 
   it('errors are typed', async () => {
@@ -92,5 +93,17 @@ describe('client.request()', () => {
     const { data, response } = await reatch.request('POST', '/emails', { body: {} }).withResponse();
     expect(data).toEqual({ a: 1 });
     expect(response).toMatchObject({ status: 200, requestId: 'req_3', idempotentReplayed: true });
+  });
+
+  it('checks the key before the URL, and refuses a body on GET and DELETE before any request', async () => {
+    const fake = fakeFetch([]);
+    const keyless = new Reatch(undefined, { fetch: fake.fetch });
+    await expect(keyless.emails.get('')).rejects.toBeInstanceOf(ConfigurationError);
+    await expect(keyless.request('GET', 'bad')).rejects.toBeInstanceOf(ConfigurationError);
+    const { reatch, requests } = client([]);
+    await expect(reatch.request('GET', '/x', { body: {} })).rejects.toBeInstanceOf(TypeError);
+    await expect(reatch.request('DELETE', '/x', { body: {} })).rejects.toBeInstanceOf(TypeError);
+    expect(fake.requests).toHaveLength(0);
+    expect(requests).toHaveLength(0);
   });
 });

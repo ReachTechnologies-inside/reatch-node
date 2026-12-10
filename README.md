@@ -111,7 +111,7 @@ const failed = await reatch.request('GET', '/emails', { query: { status: 'failed
 const sent = await reatch.request('POST', '/emails', { body: { from: 'lena@acme.eu', to: ['jonas@example.de'], subject: 'Hi', text: 'Hi' } });
 ```
 
-The path starts with `/` and sits below the base URL; encode path segments yourself. In `query`, arrays are repeated (`to=a&to=b`) and plain objects are sent as `tag[k]=v`. The result is the parsed JSON, `null` for an empty body, or a `Uint8Array` for a body that is not JSON. Retries, the automatic `Idempotency-Key` on POST, timeouts, typed errors and `.withResponse()` work as for the other methods.
+The path starts with `/` and sits below the base URL; encode path segments yourself. In `query`, arrays are repeated (`to=a&to=b`) and plain objects are sent as `tag[k]=v`, and `Date` values are sent as ISO 8601 UTC (the only conversion). The result is the parsed JSON, `null` for an empty body, or a `Uint8Array` for a body that is not JSON. Retries, the automatic `Idempotency-Key` on POST, timeouts, typed errors and `.withResponse()` work as for the other methods.
 
 ## Errors
 

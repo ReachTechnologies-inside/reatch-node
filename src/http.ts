@@ -219,6 +219,7 @@ export class HttpClient {
   }
 
   async requestWithResponse<T>(op: OperationDef, args: RequestArgs = {}): Promise<WithResponse<T>> {
+    this.#apiKey();
     const url = this.#url(op, args);
     const headers: Record<string, string> = {
       // A file download may be CSV or JSON; errors are JSON either way.
@@ -241,10 +242,21 @@ export class HttpClient {
   }
 
   async #rawWithResponse<T>(method: string, path: string, params: { query?: Record<string, unknown>; body?: unknown }, options: RequestOptions): Promise<WithResponse<T>> {
+    this.#apiKey();
     if (!path.startsWith('/')) throw new TypeError(`request: the path must start with "/" (got ${JSON.stringify(path)}).`);
+    if (params.body !== undefined && (method === 'GET' || method === 'DELETE')) throw new TypeError(`request: a ${method} request cannot have a body.`);
     const url = `${this.config.baseUrl}${path}${params.query === undefined ? '' : encodeQuery('request', isPlainObject, params.query)}`;
     const body = params.body === undefined ? undefined : JSON.stringify(params.body);
     return this.#send(method, url, { Accept: 'application/json, */*;q=0.1' }, body, method === 'POST', options, (response, bytes) => this.#parseRaw<T>(response, bytes));
+  }
+
+  /** The API key, or the ConfigurationError that comes before anything else (before the URL is built). */
+  #apiKey(): string {
+    const { apiKey } = this.config;
+    if (apiKey === null) {
+      throw new ConfigurationError('No API key: pass one to new Reatch(apiKey) or set the REATCH_API_KEY environment variable.');
+    }
+    return apiKey;
   }
 
   /** The steps every call shares: key, limits, headers, attempts with retries, error mapping. */
@@ -257,10 +269,7 @@ export class HttpClient {
     options: RequestOptions,
     parse: (response: Response, bytes: Uint8Array) => T,
   ): Promise<WithResponse<T>> {
-    const { apiKey } = this.config;
-    if (apiKey === null) {
-      throw new ConfigurationError('No API key: pass one to new Reatch(apiKey) or set the REATCH_API_KEY environment variable.');
-    }
+    const apiKey = this.#apiKey();
     // The same rule as the client options: NaN retries would never stop, a NaN timeout would fire at once.
     const maxRetries = Math.floor(checkedNumber(options.maxRetries, 'maxRetries', this.config.maxRetries, 0));
     // setTimeout fires at once above 2^31 − 1 ms; cap there (about 24.8 days).
@@ -362,9 +371,10 @@ export class HttpClient {
   }
 }
 
+/** `application/json` or any `+json` media type; parameters after `;` are ignored. */
 function isJson(contentType: string | null): boolean {
-  const type = (contentType ?? '').toLowerCase();
-  return type.includes('application/json') || type.includes('+json');
+  const type = (contentType ?? '').split(';')[0]!.trim().toLowerCase();
+  return type === 'application/json' || type.endsWith('+json');
 }
 
 function meta(response: Response): ResponseMeta {
