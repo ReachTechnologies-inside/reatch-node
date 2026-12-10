@@ -10318,6 +10318,7 @@
                   "type": "string"
                 },
                 "until": {
+                  "format": "date-time",
                   "type": "string"
                 },
                 "where": {
@@ -11037,6 +11038,7 @@
           },
           "cutoff": {
             "description": "Everything older than this instant was deleted.",
+            "format": "date-time",
             "type": "string"
           },
           "data_class": {
@@ -12284,6 +12286,7 @@
           },
           "failing_since": {
             "description": "First failed attempt since the last success; disabled after 5 days.",
+            "format": "date-time",
             "type": [
               "string",
               "null"
@@ -12465,6 +12468,7 @@
           },
           "failing_since": {
             "description": "First failed attempt since the last success; disabled after 5 days.",
+            "format": "date-time",
             "type": [
               "string",
               "null"
