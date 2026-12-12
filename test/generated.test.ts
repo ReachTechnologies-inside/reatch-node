@@ -18,9 +18,15 @@ describe('generated operations', () => {
     expect(Object.keys(operations).sort()).toEqual(ids.sort());
   });
 
-  it('records the SDK method; only downloadAttachment has none', () => {
+  it('records the SDK method; only downloadAttachment and the operations not in the SDK yet have none', () => {
     expect(operations.sendEmail).toMatchObject({ method: 'POST', path: '/emails', sdkMethod: 'emails.send', requestShape: 'SendEmailBody', responseShape: 'EmailCreated' });
-    expect(all.filter((op) => op.sdkMethod === null).map((op) => op.operationId)).toEqual(['downloadAttachment']);
+    expect(all.filter((op) => op.sdkMethod === null).map((op) => op.operationId).sort()).toEqual([
+      'downloadAttachment',
+      'getLog',
+      'getMetrics',
+      'getRetentionPreview',
+      'listLogs',
+    ]);
     expect(operations.setUpDomainDnsCloudflare.sdkMethod).toBe('domains.dnsSetup.cloudflare');
   });
 
@@ -32,7 +38,8 @@ describe('generated operations', () => {
       'sendBatch',
     ]);
     const paged = all.filter((op) => op.list === 'paged');
-    expect(paged.map((op) => op.sdkMethod).sort()).toEqual([
+    // listLogs is paged but not in the SDK yet (sdkMethod null).
+    expect(paged.map((op) => op.sdkMethod).filter((m) => m !== null).sort()).toEqual([
       'apiKeys.list',
       'domains.list',
       'emails.events.list',
@@ -47,7 +54,7 @@ describe('generated operations', () => {
       'webhooks.list',
     ]);
     expect(operations.searchEmails.cursorIn).toBe('body');
-    expect(paged.filter((op) => op.cursorIn === 'query')).toHaveLength(11);
+    expect(paged.filter((op) => op.cursorIn === 'query')).toHaveLength(12);
   });
 
   it('sends an Idempotency-Key on every POST and on nothing else', () => {

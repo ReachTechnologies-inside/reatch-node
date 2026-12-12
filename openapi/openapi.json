@@ -28,12 +28,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -153,7 +153,7 @@
         "operationId": "createApiKey",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -325,6 +325,7 @@
     },
     "/api-keys/{id}": {
       "delete": {
+        "description": "Revokes the key at once: a request that uses it gets `401 api_key_revoked`.",
         "operationId": "deleteApiKey",
         "parameters": [
           {
@@ -446,6 +447,7 @@
         "x-reatch-sdk-method": "apiKeys.delete"
       },
       "get": {
+        "description": "Returns the key without its secret: the secret is shown once, when the key is created.",
         "operationId": "getApiKey",
         "parameters": [
           {
@@ -567,6 +569,7 @@
         "x-reatch-sdk-method": "apiKeys.get"
       },
       "patch": {
+        "description": "Renames a key or changes its permission or its domains. The secret itself never changes.",
         "operationId": "updateApiKey",
         "parameters": [
           {
@@ -886,12 +889,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -1007,10 +1010,11 @@
         "x-reatch-sdk-method": "domains.list"
       },
       "post": {
+        "description": "Registers a sending domain and returns the DNS records to publish at your DNS provider. re@ch checks them in the background; `POST /v1/domains/{id}/verify` checks right away.",
         "operationId": "createDomain",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1182,6 +1186,7 @@
     },
     "/domains/{id}": {
       "delete": {
+        "description": "Removes the domain from your team. Its id then answers `404 resource_not_found`.",
         "operationId": "deleteDomain",
         "parameters": [
           {
@@ -1434,6 +1439,7 @@
         "x-reatch-sdk-method": "domains.get"
       },
       "patch": {
+        "description": "Changes the settings of a domain: tracking, TLS and capabilities. Settings you leave out keep their value. The name cannot change.",
         "operationId": "updateDomain",
         "parameters": [
           {
@@ -1620,7 +1626,7 @@
             }
           },
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1801,6 +1807,7 @@
     },
     "/domains/{id}/verify": {
       "post": {
+        "description": "Asks for the domain records to be checked right away instead of waiting for the next background check. The answer only says the check is scheduled: read the domain for the result.",
         "operationId": "verifyDomain",
         "parameters": [
           {
@@ -1813,7 +1820,7 @@
             }
           },
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1935,7 +1942,7 @@
     },
     "/emails": {
       "get": {
-        "description": "Newest first, paginated. Lists reach back as far as the `metadata_days` of the team (7 days for test keys), counted from the scheduled time of an email when it has one: without `created_after`, or with an earlier one, the list begins where that window begins.",
+        "description": "Newest first, paginated. Lists reach back as far as the `metadata_days` of the team (7 days for test keys), counted from the scheduled time of an email when it has one: without `created_after`, or with an earlier one, the list begins where that window begins.",
         "operationId": "listEmails",
         "parameters": [
           {
@@ -1950,12 +1957,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -2023,12 +2030,12 @@
             }
           },
           {
-            "description": "RFC 3339; only emails created strictly after this instant (exclusive). Lists reach back as far as the `metadata_days` of the team (7 days for test keys): an earlier instant counts as the start of that window.",
+            "description": "RFC 3339; only emails created strictly after this instant (exclusive). Lists reach back as far as the `metadata_days` of the team (7 days for test keys): an earlier instant counts as the start of that window.",
             "in": "query",
             "name": "created_after",
             "required": false,
             "schema": {
-              "description": "RFC 3339; only emails created strictly after this instant (exclusive). Lists reach back as far as the `metadata_days` of the team (7 days for test keys): an earlier instant counts as the start of that window.",
+              "description": "RFC 3339; only emails created strictly after this instant (exclusive). Lists reach back as far as the `metadata_days` of the team (7 days for test keys): an earlier instant counts as the start of that window.",
               "format": "date-time",
               "type": "string"
             }
@@ -2169,10 +2176,11 @@
         "x-reatch-sdk-method": "emails.list"
       },
       "post": {
+        "description": "Queues an email, or schedules it when `scheduled_at` is in the future (at most 30 days ahead). Each recipient in `to`, `cc` and `bcc` counts as one email against your quota. Send an `Idempotency-Key` header so a retry never sends twice.",
         "operationId": "sendEmail",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -2348,7 +2356,7 @@
         "operationId": "sendBatch",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -2524,7 +2532,7 @@
         "operationId": "searchEmails",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -3241,7 +3249,7 @@
             }
           },
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -3397,12 +3405,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -3554,12 +3562,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -3685,13 +3693,509 @@
         "x-reatch-sdk-method": "emails.recipients.list"
       }
     },
+    "/logs": {
+      "get": {
+        "description": "The requests made with API keys of this team and mode, newest first, paginated (`limit` 1–100, default 20). Entries are kept for the `api_log_days` of the retention policy. Bodies are not in the list: retrieve one entry for them.",
+        "operationId": "listLogs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only requests made with this API key.",
+            "in": "query",
+            "name": "api_key_id",
+            "required": false,
+            "schema": {
+              "description": "Only requests made with this API key.",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "`4xx` covers 400 to 499.",
+            "in": "query",
+            "name": "status_class",
+            "required": false,
+            "schema": {
+              "description": "`4xx` covers 400 to 499.",
+              "enum": [
+                "2xx",
+                "4xx",
+                "5xx"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "enum": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE",
+                "PUT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The `Reatch-Request-Id` of one response.",
+            "in": "query",
+            "name": "request_id",
+            "required": false,
+            "schema": {
+              "description": "The `Reatch-Request-Id` of one response.",
+              "pattern": "^req_[0-9a-z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339; only requests strictly after this instant (exclusive).",
+            "in": "query",
+            "name": "created_after",
+            "required": false,
+            "schema": {
+              "description": "RFC 3339; only requests strictly after this instant (exclusive).",
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339; only requests strictly before this instant (exclusive). Must be after `created_after`.",
+            "in": "query",
+            "name": "created_before",
+            "required": false,
+            "schema": {
+              "description": "RFC 3339; only requests strictly before this instant (exclusive). Must be after `created_after`.",
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogList"
+                }
+              }
+            },
+            "description": "A page of log entries, newest first"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, invalid or revoked API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The key or account is not allowed to do this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit, trust tier cap or quota exceeded",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per second",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the bucket",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the bucket refills",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List API requests",
+        "x-reatch-phase": 1,
+        "x-reatch-sdk-exclusion": "Not in the SDKs yet; a later SDK release adds it.",
+        "x-reatch-sdk-method": null
+      }
+    },
+    "/logs/{id}": {
+      "get": {
+        "description": "One log entry with its request and response bodies, from which email content and secrets are removed.",
+        "operationId": "getLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntry"
+                }
+              }
+            },
+            "description": "The log entry"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, invalid or revoked API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The key or account is not allowed to do this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit, trust tier cap or quota exceeded",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per second",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the bucket",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the bucket refills",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Retrieve an API request",
+        "x-reatch-phase": 1,
+        "x-reatch-sdk-exclusion": "Not in the SDKs yet; a later SDK release adds it.",
+        "x-reatch-sdk-method": null
+      }
+    },
+    "/metrics": {
+      "get": {
+        "description": "Daily counts of sent, delivered, bounced and complained recipients in this mode, by the UTC day each event happened, with totals and rates over the range. Counts are kept 13 months in live mode and 7 days in test mode.",
+        "operationId": "getMetrics",
+        "parameters": [
+          {
+            "description": "First day of the range (UTC), included. Not before 395 days ago in live mode, 7 days ago in test mode. The range is at most 400 days.",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "First day of the range (UTC), included. Not before 395 days ago in live mode, 7 days ago in test mode. The range is at most 400 days.",
+              "example": "2026-12-01",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day of the range (UTC), included. Not before `from`.",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "Last day of the range (UTC), included. Not before `from`.",
+              "example": "2026-12-01",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only emails sent from this domain, or `none` for emails sent without one (the onboarding sender). Omit for all.",
+            "in": "query",
+            "name": "domain_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    "none"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "description": "Only emails sent from this domain, or `none` for emails sent without one (the onboarding sender). Omit for all."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            },
+            "description": "The metrics of the range"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, invalid or revoked API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The key or account is not allowed to do this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit, trust tier cap or quota exceeded",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per second",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the bucket",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the bucket refills",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Retrieve delivery metrics",
+        "x-reatch-phase": 1,
+        "x-reatch-sdk-exclusion": "Not in the SDKs yet; a later SDK release adds it.",
+        "x-reatch-sdk-method": null
+      }
+    },
     "/privacy/erasures": {
       "post": {
-        "description": "Right to erasure (GDPR Art. 17), asynchronous: answers `202` with the queued request; `GET /v1/privacy/erasures/{id}` shows the receipt once it is `completed`. In the calling key's mode, every email the address alone received is deleted with its records; on an email shared with other recipients only the address's records go (with the stored body), the others' stay. Its webhook log entries, delivery traces and an active restriction go too. Mail to the address that is still being delivered is waited for, up to 48 hours. By default the address's hash stays on the suppression list (reason `erasure`) so no later mail reaches it. Entered in the request register. Full-access keys and team admins only.",
+        "description": "Right to erasure (GDPR Art. 17), asynchronous: answers `202` with the queued request; `GET /v1/privacy/erasures/{id}` shows the receipt once it is `completed`. In the calling key's mode, every email the address alone received is deleted with its records; on an email shared with other recipients only the address's records go (with the stored body), the others' stay. Its webhook log entries, the API log entries that name it, delivery traces and an active restriction go too. Mail to the address that is still being delivered is waited for, up to 48 hours. By default the address's hash stays on the suppression list (reason `erasure`) so no later mail reaches it. Entered in the request register. Full-access keys and team admins only.",
         "operationId": "createPrivacyErasure",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -3987,11 +4491,11 @@
     },
     "/privacy/exports": {
       "post": {
-        "description": "Right of access and data portability (GDPR Art. 15, 20), asynchronous: answers `202` with the queued request. `GET /v1/privacy/exports/{id}` shows the status and, once `completed`, the download path, valid for 7 days. The file lists, in the calling key's mode, each email the address received with its own address and kind, the number of other recipients (never their addresses), the stored message, attachment names and sizes (no attachment content) and its own events, plus its suppression and restriction. A restricted address can be exported. The file is limited to 64 MiB; a larger export fails with `export_too_large`. Full-access keys and team admins only.",
+        "description": "Right of access and data portability (GDPR Art. 15, 20), asynchronous: answers `202` with the queued request. `GET /v1/privacy/exports/{id}` shows the status and, once `completed`, the download path, valid for 7 days. The file lists, in the calling key's mode, each email the address received with its own address and kind, the number of other recipients (never their addresses), the stored message, attachment names and sizes (no attachment content) and its own events, plus its suppression and restriction. A JSON file also lists the API log entries that name the address, with every other address in them replaced by `[redacted]`; a CSV file has no log entries. A restricted address can be exported. The file is limited to 64 MiB; a larger export fails with `export_too_large`. Full-access keys and team admins only.",
         "operationId": "createPrivacyExport",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -4285,7 +4789,7 @@
     },
     "/privacy/exports/{id}/file": {
       "get": {
-        "description": "The export file, sent with your API key (it holds personal data, so there is no public link). Every download is recorded in the audit log. Before the export is completed this answers `409` (`resource_locked`); 7 days after completion `410` (`export_expired`) and the file is deleted; request a new export. Full-access keys and team admins only.",
+        "description": "The export file, sent with your API key (it holds personal data, so there is no public link). Every download is recorded in the audit log. Before the export is completed this answers `409` (`resource_locked`); 7 days after completion `410` (`export_expired`) and the file is deleted; request a new export. Full-access keys and team admins only.",
         "operationId": "downloadPrivacyExport",
         "parameters": [
           {
@@ -4439,7 +4943,7 @@
         "operationId": "createPrivacyObjection",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -4616,12 +5120,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -4639,6 +5143,7 @@
                 "metadata",
                 "events",
                 "webhook_log",
+                "api_log",
                 "audit_log",
                 "idempotency",
                 "test_data"
@@ -4780,7 +5285,7 @@
     },
     "/privacy/requests": {
       "get": {
-        "description": "The request register of the calling key's mode, newest first. Entries carry the subject's hash, never the address, and are kept 3 years. Full-access keys and team admins only.",
+        "description": "The request register of the calling key's mode, newest first. Entries carry the subject's hash, never the address, and are kept 3 years. Full-access keys and team admins only.",
         "operationId": "listPrivacyRequests",
         "parameters": [
           {
@@ -4795,12 +5300,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -4978,7 +5483,7 @@
         "operationId": "createPrivacyRestriction",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5375,7 +5880,7 @@
         "x-reatch-sdk-method": "privacy.retention.get"
       },
       "patch": {
-        "description": "Any subset of the five settings. `content_days` and `event_days` cannot exceed `metadata_days`. `content_days: 0` stops storing content at all (the same as `store_content` off). Full-access keys and team admins only.",
+        "description": "Any subset of the six settings. `content_days`, `event_days` and `api_log_days` cannot exceed `metadata_days`. `content_days: 0` stops storing content at all (the same as `store_content` off). Full-access keys and team admins only.",
         "operationId": "updateRetentionPolicy",
         "requestBody": {
           "content": {
@@ -5526,13 +6031,188 @@
         "x-reatch-sdk-method": "privacy.retention.update"
       }
     },
+    "/privacy/retention/preview": {
+      "get": {
+        "description": "How many live-mode rows of each class the hourly purge would delete under the proposed settings that the current settings keep: what a change would delete. Takes any subset of the settings as query parameters, validated as `PATCH /v1/privacy/retention` validates them; the others keep their current value. Raised or unchanged values count 0. Changes nothing. Full-access keys and team admins only.",
+        "operationId": "getRetentionPreview",
+        "parameters": [
+          {
+            "description": "The proposed `content_days`; left out, the current value.",
+            "in": "query",
+            "name": "content_days",
+            "required": false,
+            "schema": {
+              "description": "The proposed `content_days`; left out, the current value.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The proposed `metadata_days`; left out, the current value.",
+            "in": "query",
+            "name": "metadata_days",
+            "required": false,
+            "schema": {
+              "description": "The proposed `metadata_days`; left out, the current value.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The proposed `event_days`; left out, the current value.",
+            "in": "query",
+            "name": "event_days",
+            "required": false,
+            "schema": {
+              "description": "The proposed `event_days`; left out, the current value.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The proposed `webhook_log_days`; left out, the current value.",
+            "in": "query",
+            "name": "webhook_log_days",
+            "required": false,
+            "schema": {
+              "description": "The proposed `webhook_log_days`; left out, the current value.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The proposed `api_log_days`; left out, the current value.",
+            "in": "query",
+            "name": "api_log_days",
+            "required": false,
+            "schema": {
+              "description": "The proposed `api_log_days`; left out, the current value.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The proposed `audit_log_months`; left out, the current value.",
+            "in": "query",
+            "name": "audit_log_months",
+            "required": false,
+            "schema": {
+              "description": "The proposed `audit_log_months`; left out, the current value.",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPreview"
+                }
+              }
+            },
+            "description": "What the change would delete"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing, invalid or revoked API key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The key or account is not allowed to do this"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limit, trust tier cap or quota exceeded",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per second",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the bucket",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the bucket refills",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Preview a retention change",
+        "x-reatch-phase": 1,
+        "x-reatch-sdk-exclusion": "Not in the SDKs yet; a later SDK release adds it.",
+        "x-reatch-sdk-method": null
+      }
+    },
     "/privacy/subjects/search": {
       "post": {
         "description": "Right of access (GDPR Art. 15): what your team holds about an address in the calling key's mode, as counts, with its suppression and restriction. The address goes in the body and is never stored; the response carries its hash. Each search is entered in the request register. Full-access keys and team admins only.",
         "operationId": "searchPrivacySubjects",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5709,12 +6389,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued and only works with the same filters.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -5873,7 +6553,7 @@
         "operationId": "addSuppressions",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6039,7 +6719,7 @@
         "operationId": "lookUpSuppression",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6215,7 +6895,7 @@
         "operationId": "removeSuppressions",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6759,12 +7439,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -6884,7 +7564,7 @@
         "operationId": "createWebhook",
         "parameters": [
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -7472,7 +8152,7 @@
     },
     "/webhooks/{id}/deliveries": {
       "get": {
-        "description": "Newest first. Deliveries are kept for your team's `webhook_log_days` retention setting (7 days by default) after their event.",
+        "description": "Newest first. Deliveries are kept for your team's `webhook_log_days` retention setting (7 days by default) after their event.",
         "operationId": "listWebhookDeliveries",
         "parameters": [
           {
@@ -7496,12 +8176,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -7838,12 +8518,12 @@
             }
           },
           {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
             "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
-              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
+              "description": "An opaque cursor from `next_cursor` or `prev_cursor`. It expires 24 hours after it was issued.",
               "maxLength": 512,
               "minLength": 1,
               "type": "string"
@@ -7993,7 +8673,7 @@
             }
           },
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -8135,7 +8815,7 @@
     },
     "/webhooks/{id}/rotate-secret": {
       "post": {
-        "description": "Returns the new secret once. For 24 hours the previous secret also signs every delivery; at most three secrets sign at once (a third rotation within 24 hours retires the oldest).",
+        "description": "Returns the new secret once. For 24 hours the previous secret also signs every delivery; at most three secrets sign at once (a third rotation within 24 hours retires the oldest).",
         "operationId": "rotateWebhookSecret",
         "parameters": [
           {
@@ -8148,7 +8828,7 @@
             }
           },
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -8303,7 +8983,7 @@
             }
           },
           {
-            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
+            "description": "Makes the request safe to retry (1–255 characters). Keys are scoped to the team and mode and kept 24 hours. A replay within 24 hours returns the stored 2xx status and body with `Idempotent-Replayed: true`. The same key with a different method, path or body answers `409 idempotency_key_reused`; the same key while the first request is still running answers `409 idempotency_request_in_progress`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -8484,7 +9164,7 @@
           "emails": {
             "description": "1–100 email addresses, written any way (case, surrounding spaces and IDN form do not matter).",
             "example": [
-              "jonas@example.com"
+              "delivered+listed@test.reatch.eu"
             ],
             "items": {
               "type": "string"
@@ -8565,6 +9245,10 @@
               "sending_access"
             ],
             "type": "string"
+          },
+          "requests_24h": {
+            "description": "Requests made with this key in the last 24 hours, in this mode.",
+            "type": "integer"
           }
         },
         "required": [
@@ -8578,7 +9262,8 @@
           "created_at",
           "last_used_at",
           "created_by_user_id",
-          "created_by_key_id"
+          "created_by_key_id",
+          "requests_24h"
         ],
         "type": "object"
       },
@@ -8642,6 +9327,10 @@
             ],
             "type": "string"
           },
+          "requests_24h": {
+            "description": "Requests made with this key in the last 24 hours, in this mode.",
+            "type": "integer"
+          },
           "token": {
             "description": "The secret, shown once. `null` on an idempotent replay.",
             "type": [
@@ -8662,6 +9351,7 @@
           "last_used_at",
           "created_by_user_id",
           "created_by_key_id",
+          "requests_24h",
           "token"
         ],
         "type": "object"
@@ -8797,7 +9487,7 @@
             "type": "string"
           },
           "url": {
-            "description": "A public HTTPS URL re@ch fetches while handling the request: no redirects, 2xx only, uncompressed, 10 seconds and 20 MB for all URLs of the email together. Failure → `422 attachment_fetch_failed`. Exactly one of `content` and `url`.",
+            "description": "A public HTTPS URL re@ch fetches while handling the request: no redirects, 2xx only, uncompressed, 10 seconds and 20 MiB for all URLs of the email together. Failure → `422 attachment_fetch_failed`. Exactly one of `content` and `url`.",
             "type": "string"
           }
         },
@@ -8978,7 +9668,7 @@
             ]
           },
           "scheduled_at": {
-            "description": "When to send: an RFC 3339 date-time with a time zone offset (e.g. `2026-12-06T09:00:00Z`), at most 30 days ahead (7 days for test keys). Up to 60 seconds in the past counts as now; null or absent sends now.",
+            "description": "When to send: an RFC 3339 date-time with a time zone offset (e.g. `2026-12-06T09:00:00Z`), at most 30 days ahead (7 days for test keys). Up to 60 seconds in the past counts as now; null or absent sends now.",
             "example": "2026-12-06T09:00:00Z",
             "format": "date-time",
             "type": [
@@ -9128,6 +9818,7 @@
               "opportunistic",
               "enforced"
             ],
+            "example": "opportunistic",
             "type": "string"
           },
           "tracking": {
@@ -9144,16 +9835,16 @@
         "properties": {
           "email": {
             "description": "The data subject's email address, written any way (case and surrounding spaces do not matter). Never stored.",
-            "example": "jonas@example.com",
+            "example": "delivered@test.reatch.eu",
             "type": "string"
           },
           "keep_suppression": {
             "default": true,
-            "description": "Keep the address's hash on the suppression list (reason `erasure`, 3 years) so no later mail reaches it. Default `true`. `false` leaves nothing: a later import or send can reach the address again.",
+            "description": "Keep the address's hash on the suppression list (reason `erasure`, 3 years) so no later mail reaches it. Default `true`. `false` leaves nothing: a later import or send can reach the address again.",
             "type": "boolean"
           },
           "reference": {
-            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
+            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
             "maxLength": 200,
             "type": "string"
           }
@@ -9168,7 +9859,7 @@
         "properties": {
           "email": {
             "description": "The data subject's email address, written any way (case and surrounding spaces do not matter). Never stored.",
-            "example": "jonas@example.com",
+            "example": "delivered@test.reatch.eu",
             "type": "string"
           },
           "format": {
@@ -9180,7 +9871,7 @@
             "type": "string"
           },
           "reference": {
-            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
+            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
             "maxLength": 200,
             "type": "string"
           }
@@ -9196,11 +9887,11 @@
         "properties": {
           "email": {
             "description": "The data subject's email address, written any way (case and surrounding spaces do not matter). Never stored.",
-            "example": "jonas@example.com",
+            "example": "delivered+objection@test.reatch.eu",
             "type": "string"
           },
           "reference": {
-            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
+            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
             "maxLength": 200,
             "type": "string"
           },
@@ -9223,11 +9914,11 @@
         "properties": {
           "email": {
             "description": "The data subject's email address, written any way (case and surrounding spaces do not matter). Never stored.",
-            "example": "jonas@example.com",
+            "example": "delivered+restrict@test.reatch.eu",
             "type": "string"
           },
           "reference": {
-            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
+            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
             "maxLength": 200,
             "type": "string"
           }
@@ -9259,7 +9950,7 @@
           },
           "url": {
             "description": "HTTPS only; no user name or password; port 443 or 1024–65535; at most 2048 characters; a public host.",
-            "example": "https://example.com/hooks/reatch",
+            "example": "https://hooks.acme.eu/reatch",
             "type": "string"
           }
         },
@@ -10235,6 +10926,10 @@
           "deleted": {
             "description": "What was deleted, by data class.",
             "properties": {
+              "api_log_entries": {
+                "description": "API request log entries that named the address, deleted whole.",
+                "type": "number"
+              },
               "delivery_traces": {
                 "type": "number"
               },
@@ -10267,6 +10962,7 @@
               "email_bodies",
               "events",
               "webhook_log_entries",
+              "api_log_entries",
               "delivery_traces",
               "restrictions"
             ],
@@ -10282,7 +10978,7 @@
             "type": "string"
           },
           "pending_in_flight": {
-            "description": "Emails still being delivered 48 hours after the erasure started, left in place.",
+            "description": "Emails still being delivered 48 hours after the erasure started, left in place.",
             "properties": {
               "emails": {
                 "type": "number"
@@ -10660,15 +11356,445 @@
         ],
         "type": "object"
       },
+      "LogEntry": {
+        "properties": {
+          "api_key_id": {
+            "type": "string"
+          },
+          "client_request_id": {
+            "description": "The `Reatch-Client-Request-Id` the caller sent, if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "email_ids": {
+            "description": "The emails this request created.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "error_code": {
+            "description": "The `error.code` of an error response.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "idempotency": {
+            "properties": {
+              "key": {
+                "description": "The request carried an `Idempotency-Key`.",
+                "type": "boolean"
+              },
+              "replayed": {
+                "description": "The response was a stored replay.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "replayed"
+            ],
+            "type": "object"
+          },
+          "method": {
+            "type": "string"
+          },
+          "object": {
+            "enum": [
+              "log"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {},
+            "description": "The query string as an object. Secrets are removed.",
+            "type": "object"
+          },
+          "request_body": {
+            "description": "The request body. Email content and secrets are removed and a body over 32 KB is cut; `null` when none was stored."
+          },
+          "request_body_truncated": {
+            "type": "boolean"
+          },
+          "request_id": {
+            "description": "The `Reatch-Request-Id` of the response, `req_` and 26 characters.",
+            "type": "string"
+          },
+          "response_body": {
+            "description": "The response body. Email content and secrets are removed and a body over 32 KB is cut; `null` when none was stored."
+          },
+          "response_body_truncated": {
+            "type": "boolean"
+          },
+          "sdk": {
+            "description": "The re@ch SDK named in the `User-Agent`, if any.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "integer"
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "request_id",
+          "client_request_id",
+          "method",
+          "path",
+          "query",
+          "status",
+          "error_code",
+          "duration_ms",
+          "api_key_id",
+          "user_agent",
+          "sdk",
+          "idempotency",
+          "email_ids",
+          "created_at",
+          "request_body_truncated",
+          "response_body_truncated"
+        ],
+        "type": "object"
+      },
+      "LogEntrySummary": {
+        "properties": {
+          "api_key_id": {
+            "type": "string"
+          },
+          "client_request_id": {
+            "description": "The `Reatch-Client-Request-Id` the caller sent, if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "email_ids": {
+            "description": "The emails this request created.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "error_code": {
+            "description": "The `error.code` of an error response.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "idempotency": {
+            "properties": {
+              "key": {
+                "description": "The request carried an `Idempotency-Key`.",
+                "type": "boolean"
+              },
+              "replayed": {
+                "description": "The response was a stored replay.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "replayed"
+            ],
+            "type": "object"
+          },
+          "method": {
+            "type": "string"
+          },
+          "object": {
+            "enum": [
+              "log"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {},
+            "description": "The query string as an object. Secrets are removed.",
+            "type": "object"
+          },
+          "request_id": {
+            "description": "The `Reatch-Request-Id` of the response, `req_` and 26 characters.",
+            "type": "string"
+          },
+          "sdk": {
+            "description": "The re@ch SDK named in the `User-Agent`, if any.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "integer"
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "request_id",
+          "client_request_id",
+          "method",
+          "path",
+          "query",
+          "status",
+          "error_code",
+          "duration_ms",
+          "api_key_id",
+          "user_agent",
+          "sdk",
+          "idempotency",
+          "email_ids",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "LogList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntrySummary"
+            },
+            "type": "array"
+          },
+          "has_more": {
+            "description": "True when more rows exist after this page.",
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object": {
+            "enum": [
+              "list"
+            ],
+            "type": "string"
+          },
+          "prev_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "has_more",
+          "next_cursor",
+          "prev_cursor"
+        ],
+        "type": "object"
+      },
       "LookupSuppressionBody": {
         "additionalProperties": false,
         "properties": {
           "email": {
+            "example": "delivered+suppressed@test.reatch.eu",
             "type": "string"
           }
         },
         "required": [
           "email"
+        ],
+        "type": "object"
+      },
+      "Metrics": {
+        "properties": {
+          "bounce_rate": {
+            "description": "`bounced` ÷ `sent` over the range, from 0 to 1; `null` when nothing was sent.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "complaint_rate": {
+            "description": "`complained` ÷ `delivered` over the range, from 0 to 1; `null` when nothing was delivered.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "data_since": {
+            "description": "The earliest day with counted data for this mode and domain filter; `null` when there is none.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days": {
+            "description": "Every day of the range in order, zero where nothing happened.",
+            "items": {
+              "$ref": "#/components/schemas/MetricsDay"
+            },
+            "type": "array"
+          },
+          "domain_id": {
+            "description": "The `domain_id` asked for: a domain id, `none`, or `null` for all.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "object": {
+            "enum": [
+              "metrics"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MetricsTotals"
+          }
+        },
+        "required": [
+          "object",
+          "from",
+          "to",
+          "domain_id",
+          "days",
+          "totals",
+          "bounce_rate",
+          "complaint_rate",
+          "data_since"
+        ],
+        "type": "object"
+      },
+      "MetricsDay": {
+        "properties": {
+          "bounced": {
+            "description": "Recipients whose message bounced.",
+            "type": "integer"
+          },
+          "complained": {
+            "description": "Recipients who marked the message as spam.",
+            "type": "integer"
+          },
+          "date": {
+            "description": "The UTC day the events happened on.",
+            "format": "date",
+            "type": "string"
+          },
+          "delivered": {
+            "description": "Recipients whose mail server accepted the message.",
+            "type": "integer"
+          },
+          "sent": {
+            "description": "Recipients handed off to our delivery network.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "sent",
+          "delivered",
+          "bounced",
+          "complained"
+        ],
+        "type": "object"
+      },
+      "MetricsTotals": {
+        "properties": {
+          "bounced": {
+            "description": "Recipients whose message bounced.",
+            "type": "integer"
+          },
+          "complained": {
+            "description": "Recipients who marked the message as spam.",
+            "type": "integer"
+          },
+          "delivered": {
+            "description": "Recipients whose mail server accepted the message.",
+            "type": "integer"
+          },
+          "sent": {
+            "description": "Recipients handed off to our delivery network.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent",
+          "delivered",
+          "bounced",
+          "complained"
         ],
         "type": "object"
       },
@@ -10776,7 +11902,7 @@
             ]
           },
           "expires_at": {
-            "description": "Until when the file can be downloaded: 7 days after completion.",
+            "description": "Until when the file can be downloaded: 7 days after completion.",
             "format": "date-time",
             "type": [
               "string",
@@ -11047,6 +12173,7 @@
               "metadata",
               "events",
               "webhook_log",
+              "api_log",
               "audit_log",
               "idempotency",
               "test_data"
@@ -11165,7 +12292,7 @@
           "emails": {
             "description": "1–100 email addresses, written any way (case, surrounding spaces and IDN form do not matter).",
             "example": [
-              "jonas@example.com"
+              "delivered+listed@test.reatch.eu"
             ],
             "items": {
               "type": "string"
@@ -11190,7 +12317,7 @@
         "additionalProperties": false,
         "properties": {
           "scheduled_at": {
-            "description": "The new time: an RFC 3339 date-time with a time zone offset, at most 30 days ahead (7 days for test keys), measured from now. Up to 60 seconds in the past releases the email now. Null is refused: cancel the email and send it again.",
+            "description": "The new time: an RFC 3339 date-time with a time zone offset, at most 30 days ahead (7 days for test keys), measured from now. Up to 60 seconds in the past releases the email now. Null is refused: cancel the email and send it again.",
             "example": "2026-12-06T09:00:00Z",
             "format": "date-time",
             "type": [
@@ -11248,6 +12375,12 @@
       },
       "RetentionPolicy": {
         "properties": {
+          "api_log_days": {
+            "description": "Days the API request log keeps live entries (test entries: 7 days). At most `metadata_days`. Whole number from 1 to 30; default 30.",
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          },
           "audit_log_months": {
             "description": "Months the audit log is kept. Whole number from 3 to 24; default 12.",
             "maximum": 24,
@@ -11317,7 +12450,7 @@
             "type": "object"
           },
           "metadata_days": {
-            "description": "Days an email and its recipients are kept at all. At least `content_days` and `event_days`. Whole number from 1 to 30; default 30.",
+            "description": "Days an email and its recipients are kept at all. At least `content_days`, `event_days` and `api_log_days`. Whole number from 1 to 30; default 30.",
             "maximum": 30,
             "minimum": 1,
             "type": "number"
@@ -11349,9 +12482,58 @@
           "metadata_days",
           "event_days",
           "webhook_log_days",
+          "api_log_days",
           "audit_log_months",
           "fixed",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "RetentionPreview": {
+        "properties": {
+          "deletes": {
+            "description": "Live-mode rows the next purge would delete under the proposed settings that the current settings keep.",
+            "properties": {
+              "api_log_entries": {
+                "description": "API request log entries deleted (`api_log_days`).",
+                "type": "integer"
+              },
+              "email_bodies": {
+                "description": "Emails whose stored body and attachment content are deleted (`content_days`).",
+                "type": "integer"
+              },
+              "emails": {
+                "description": "Emails deleted with their recipients, events and content (`metadata_days`).",
+                "type": "integer"
+              },
+              "events": {
+                "description": "Delivery events deleted (`event_days`).",
+                "type": "integer"
+              },
+              "webhook_log_entries": {
+                "description": "Webhook events deleted with their delivery attempts (`webhook_log_days`).",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "emails",
+              "email_bodies",
+              "events",
+              "webhook_log_entries",
+              "api_log_entries"
+            ],
+            "type": "object"
+          },
+          "object": {
+            "enum": [
+              "retention_preview"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "deletes"
         ],
         "type": "object"
       },
@@ -11364,7 +12546,7 @@
             "type": "string"
           },
           "created_after": {
-            "description": "RFC 3339; only emails created strictly after this instant (exclusive). Lists reach back as far as the `metadata_days` of the team (7 days for test keys): an earlier instant counts as the start of that window.",
+            "description": "RFC 3339; only emails created strictly after this instant (exclusive). Lists reach back as far as the `metadata_days` of the team (7 days for test keys): an earlier instant counts as the start of that window.",
             "format": "date-time",
             "type": "string"
           },
@@ -11374,7 +12556,7 @@
             "type": "string"
           },
           "cursor": {
-            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
+            "description": "An opaque cursor from `next_cursor` or `prev_cursor`; do not parse or build it. It expires 24 hours after it was issued and only works with the same filters, team and mode.",
             "maxLength": 512,
             "minLength": 1,
             "type": "string"
@@ -11477,7 +12659,7 @@
         "additionalProperties": false,
         "properties": {
           "attachments": {
-            "description": "Up to 20 files. The whole email (subject, bodies, headers and attachments counted as Base64) must stay within 20 MB (`email_too_large`).",
+            "description": "Up to 20 files. The whole email (subject, bodies, headers and attachments counted as Base64) must stay within 20 MiB (`email_too_large`).",
             "items": {
               "$ref": "#/components/schemas/AttachmentInput"
             },
@@ -11564,7 +12746,7 @@
             ]
           },
           "scheduled_at": {
-            "description": "When to send: an RFC 3339 date-time with a time zone offset (e.g. `2026-12-06T09:00:00Z`), at most 30 days ahead (7 days for test keys). Up to 60 seconds in the past counts as now; null or absent sends now.",
+            "description": "When to send: an RFC 3339 date-time with a time zone offset (e.g. `2026-12-06T09:00:00Z`), at most 30 days ahead (7 days for test keys). Up to 60 seconds in the past counts as now; null or absent sends now.",
             "example": "2026-12-06T09:00:00Z",
             "format": "date-time",
             "type": [
@@ -11615,6 +12797,10 @@
         "properties": {
           "counts": {
             "properties": {
+              "api_log_entries": {
+                "description": "API request log entries that name the address.",
+                "type": "number"
+              },
               "delivery_traces": {
                 "description": "Hash-only traces kept for late delivery feedback (live mode).",
                 "type": "number"
@@ -11639,6 +12825,7 @@
               "email_bodies",
               "events",
               "webhook_log_entries",
+              "api_log_entries",
               "delivery_traces"
             ],
             "type": "object"
@@ -11730,11 +12917,11 @@
         "properties": {
           "email": {
             "description": "The data subject's email address, written any way (case and surrounding spaces do not matter). Never stored.",
-            "example": "jonas@example.com",
+            "example": "delivered@test.reatch.eu",
             "type": "string"
           },
           "reference": {
-            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
+            "description": "Your own ticket number for the request, up to 200 characters. Kept in the register for 3 years: never put the person's email address here.",
             "maxLength": 200,
             "type": "string"
           }
@@ -11926,6 +13113,7 @@
             "type": "array"
           },
           "name": {
+            "example": "Production sender",
             "maxLength": 50,
             "minLength": 1,
             "type": "string"
@@ -11951,6 +13139,7 @@
               "opportunistic",
               "enforced"
             ],
+            "example": "opportunistic",
             "type": "string"
           },
           "tracking": {
@@ -11963,6 +13152,12 @@
         "additionalProperties": false,
         "description": "Any subset of the settings; fields left out keep their value. An empty body changes nothing.",
         "properties": {
+          "api_log_days": {
+            "description": "Days the API request log keeps live entries (test entries: 7 days). At most `metadata_days`. Whole number from 1 to 30; default 30.",
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          },
           "audit_log_months": {
             "description": "Months the audit log is kept. Whole number from 3 to 24; default 12.",
             "maximum": 24,
@@ -11971,6 +13166,7 @@
           },
           "content_days": {
             "description": "Days the content (HTML, text and attachments) of an email is kept. `0` keeps nothing after hand-off. Whole number from 0 to 30; default 30.",
+            "example": 14,
             "maximum": 30,
             "minimum": 0,
             "type": "number"
@@ -11982,7 +13178,7 @@
             "type": "number"
           },
           "metadata_days": {
-            "description": "Days an email and its recipients are kept at all. At least `content_days` and `event_days`. Whole number from 1 to 30; default 30.",
+            "description": "Days an email and its recipients are kept at all. At least `content_days`, `event_days` and `api_log_days`. Whole number from 1 to 30; default 30.",
             "maximum": 30,
             "minimum": 1,
             "type": "number"
@@ -12030,7 +13226,7 @@
           },
           "url": {
             "description": "HTTPS only; no user name or password; port 443 or 1024–65535; at most 2048 characters; a public host.",
-            "example": "https://example.com/hooks/reatch",
+            "example": "https://hooks.acme.eu/reatch",
             "type": "string"
           }
         },
@@ -12110,7 +13306,7 @@
                 "type": "number"
               },
               "plan_volume": {
-                "description": "The plan volume this period counts against; usage warnings fire at 80 % and 100 % of it.",
+                "description": "The plan volume this period counts against; usage warnings fire at 80 % and 100 % of it.",
                 "type": "number"
               },
               "remaining": {
@@ -12285,7 +13481,7 @@
             "type": "array"
           },
           "failing_since": {
-            "description": "First failed attempt since the last success; disabled after 5 days.",
+            "description": "First failed attempt since the last success; disabled after 5 days.",
             "format": "date-time",
             "type": [
               "string",
@@ -12315,6 +13511,13 @@
             ],
             "type": "string"
           },
+          "success_rate_24h": {
+            "description": "Of the deliveries that finished (succeeded or failed) in the last 24 hours, the share that succeeded, from 0 to 1; `null` when none finished.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "url": {
             "type": "string"
           }
@@ -12330,6 +13533,7 @@
           "api_version",
           "last_success_at",
           "failing_since",
+          "success_rate_24h",
           "created_at"
         ],
         "type": "object"
@@ -12467,7 +13671,7 @@
             "type": "array"
           },
           "failing_since": {
-            "description": "First failed attempt since the last success; disabled after 5 days.",
+            "description": "First failed attempt since the last success; disabled after 5 days.",
             "format": "date-time",
             "type": [
               "string",
@@ -12491,7 +13695,7 @@
             "type": "string"
           },
           "signing_secret": {
-            "description": "`whsec_` + base64 of 32 bytes, shown once. `null` on an idempotent replay.",
+            "description": "`whsec_` + base64 of 32 bytes, shown once. `null` on an idempotent replay.",
             "type": [
               "string",
               "null"
@@ -12503,6 +13707,13 @@
               "disabled"
             ],
             "type": "string"
+          },
+          "success_rate_24h": {
+            "description": "Of the deliveries that finished (succeeded or failed) in the last 24 hours, the share that succeeded, from 0 to 1; `null` when none finished.",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "url": {
             "type": "string"
@@ -12519,6 +13730,7 @@
           "api_version",
           "last_success_at",
           "failing_since",
+          "success_rate_24h",
           "created_at",
           "signing_secret"
         ],
@@ -12726,7 +13938,7 @@
         ]
       },
       "WebhookEventAccountUsageThreshold": {
-        "description": "Usage crossed 80 % or 100 % of a limit.",
+        "description": "Usage crossed 80 % or 100 % of a limit.",
         "properties": {
           "api_version": {
             "enum": [
@@ -14268,7 +15480,7 @@
             "type": "string"
           },
           "signing_secret": {
-            "description": "`whsec_` + base64 of 32 bytes, shown once. `null` on an idempotent replay.",
+            "description": "`whsec_` + base64 of 32 bytes, shown once. `null` on an idempotent replay.",
             "type": [
               "string",
               "null"
