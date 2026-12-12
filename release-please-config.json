@@ -6,6 +6,7 @@
   "bump-minor-pre-major": true,
   "packages": {
     ".": {
+      "release-as": "0.1.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": ["src/version.ts"]
     }

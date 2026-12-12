@@ -335,7 +335,7 @@ Releases are off until a maintainer enables them. `.github/workflows/release.yml
 
 - **Token.** Opening release pull requests needs a `RELEASE_PLEASE_TOKEN` secret with permission to create pull requests (a fine-grained token for this repository with contents, pull requests and issues write access).
 - **npm.** Publishing authenticates with npm trusted publishing (OIDC, the publish job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `@reatch/sdk`. No npm token is stored.
-- **To release, a maintainer** sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`. `package.json` must not be `"private": true` (npm refuses to publish a private package); it is not.
+- **To release, a maintainer** sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`. The first release is pinned to 0.1.0 by `release-as` in `release-please-config.json`; remove that line in the commit right after the 0.1.0 release is tagged, or every later release pull request proposes 0.1.0 again. `package.json` must not be `"private": true` (npm refuses to publish a private package); it is not.
 
 ## Licence
 
