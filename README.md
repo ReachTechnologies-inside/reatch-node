@@ -5,7 +5,7 @@ The official Node.js and TypeScript library for the [re@ch](https://reatch.eu) e
 ```ts
 import { Reatch } from '@reatch/sdk';
 const reatch = new Reatch(process.env.REATCH_API_KEY);
-await reatch.emails.send({ from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Thanks for your order.</p>' });
+await reatch.emails.send({ from: 'Lena <lena@acme.example>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Thanks for your order.</p>' });
 ```
 
 - Zero runtime dependencies. ESM and CommonJS, with TypeScript types for every request, response and webhook event.
@@ -13,7 +13,7 @@ await reatch.emails.send({ from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', 
 - Runs on Node.js 22 or later, Bun and Deno (all three are tested in CI). Other runtimes with a global `fetch`, such as edge workers, are supported when you pass the key explicitly (not tested in CI yet).
 - No telemetry: the library sends nothing anywhere except the API you configure.
 
-Documentation: [Quickstart for TypeScript](https://docs.reatch.eu/quickstart/typescript). Moving from another provider? See the [migration guide](https://docs.reatch.eu/migrate/resend).
+Documentation: [Quickstart for TypeScript](https://docs.reatch.eu/quickstart/typescript). Moving from another provider? See the [migration guide](https://docs.reatch.eu/migrate).
 
 ## Install
 
@@ -60,7 +60,7 @@ const reatch = new Reatch();
 
 const sent = await reatch.emails.send(
   {
-    from: 'Lena <lena@acme.eu>',
+    from: 'Lena <lena@acme.example>',
     to: ['jonas@example.de'],
     subject: 'Your invoice',
     html: '<p>Thanks for your order.</p>',
@@ -74,8 +74,8 @@ console.log(sent.id);
 
 const batch = await reatch.batch.send({
   emails: [
-    { from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' },
-    { from: 'Lena <lena@acme.eu>', to: 'mia@example.at', subject: 'Your invoice', html: '<p>Order 1043</p>' },
+    { from: 'Lena <lena@acme.example>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' },
+    { from: 'Lena <lena@acme.example>', to: 'mia@example.at', subject: 'Your invoice', html: '<p>Order 1043</p>' },
   ],
   validation: 'permissive', // the valid emails are created; each invalid one gets its error in its place
 });
@@ -91,7 +91,7 @@ import { Reatch } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
-const domain = await reatch.domains.create({ name: 'mail.acme.eu' });
+const domain = await reatch.domains.create({ name: 'mail.acme.example' });
 await reatch.domains.verify(domain.id);
 
 const email = await reatch.emails.get('0b5c9f9e-6b0a-4c1e-9a43-0d4cbbd1f9a7', { timeout: 5_000 });
@@ -110,7 +110,7 @@ import { Reatch } from '@reatch/sdk';
 const reatch = new Reatch();
 
 const failed = await reatch.request('GET', '/emails', { query: { status: 'failed' } });
-const sent = await reatch.request('POST', '/emails', { body: { from: 'lena@acme.eu', to: ['jonas@example.de'], subject: 'Hi', text: 'Hi' } });
+const sent = await reatch.request('POST', '/emails', { body: { from: 'lena@acme.example', to: ['jonas@example.de'], subject: 'Hi', text: 'Hi' } });
 ```
 
 The path starts with `/` and sits below the base URL; encode path segments yourself. In `query`, arrays are repeated (`to=a&to=b`) and plain objects are sent as `tag[k]=v`, and `Date` values are sent as ISO 8601 UTC (the only conversion). The result is the parsed JSON, `null` for an empty body, or a `Uint8Array` for a body that is not JSON. Retries, the automatic `Idempotency-Key` on POST, timeouts, typed errors and `.withResponse()` work as for the other methods.
@@ -143,7 +143,7 @@ API errors carry `status`, `type`, `code`, `message`, `param`, `details`, `reque
 import { InvalidRequestError, RateLimitError, Reatch, SendRateRestrictedError } from '@reatch/sdk';
 
 const reatch = new Reatch();
-const email = { from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' };
+const email = { from: 'Lena <lena@acme.example>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' };
 
 try {
   await reatch.emails.send(email);
@@ -189,7 +189,7 @@ import { Reatch } from '@reatch/sdk';
 const reatch = new Reatch();
 
 const { data, response } = await reatch.emails
-  .send({ from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' }, { idempotencyKey: 'invoice-1042' })
+  .send({ from: 'Lena <lena@acme.example>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' }, { idempotencyKey: 'invoice-1042' })
   .withResponse();
 console.log(data.id, response.status, response.requestId, response.idempotentReplayed);
 console.log(response.headers.get('RateLimit-Remaining'));
@@ -288,7 +288,7 @@ import { InvoiceEmail } from './emails/invoice';
 const reatch = new Reatch();
 
 await reatch.emails.send({
-  from: 'Lena <lena@acme.eu>',
+  from: 'Lena <lena@acme.example>',
   to: 'jonas@example.de',
   subject: 'Your invoice',
   react: <InvoiceEmail number={1042} />,
@@ -300,42 +300,9 @@ await reatch.emails.send({
 - `react` together with `html` throws `ReactRenderError` before any request. So does a missing `@react-email/render` (the message has the install command) or a component that throws (with `cause`).
 - Rendering happens once per call, so a retry sends the same body under the same idempotency key.
 
-## Development
+## Contributing
 
-```sh
-npm ci
-npm run gen:check   # src/generated matches the pinned OpenAPI document (openapi/openapi.json)
-npm run typecheck
-npm test            # unit tests, package contents, README examples
-npm run build       # dist/: ESM, CommonJS and types
-npm run coverage    # every API operation has its method, and every method an operation
-```
-
-`npm run pin-openapi -- --from <api-v1.N tag or a platform openapi.json>` pins a new API document; then `npm run gen` regenerates the types.
-
-The conformance suite (`reatch-sdk-conformance`) drives `conformance/harness.ts` through the scenarios that every re@ch SDK must pass. With both repositories side by side:
-
-```sh
-cd ../reatch-sdk-conformance && npm ci
-npx reatch-conformance run --harness "node --experimental-strip-types ../reatch-node/conformance/harness.ts"
-npx reatch-conformance run --harness "bun ../reatch-node/conformance/harness.ts"
-npx reatch-conformance run --harness "deno run -A ../reatch-node/conformance/harness.ts"
-```
-
-CI (`.github/workflows/ci.yml`) runs all of this on Node 22 and 24, and the conformance suite on Bun and Deno. The conformance repository is checked out with the `CONFORMANCE_READ_TOKEN` secret (read access to it); without the secret the conformance steps are skipped with a notice. The Bun and Deno jobs do not fail the build until the repository variable `RUNTIMES_BLOCKING` is `true`.
-
-## Releasing
-
-Releases are off until a maintainer enables them. `.github/workflows/release.yml` has two switches:
-
-| Switch | Turns on |
-|---|---|
-| Repository variable `RELEASE_ENABLED=true` | **release-please** on every push to `main`: it opens or updates a release pull request from the conventional commits (the version in `package.json` and `src/version.ts`, `CHANGELOG.md`), and creates the tag and GitHub release when that pull request is merged. |
-| Repository variable `PUBLISH_ENABLED=true` | **npm publish** of a version that has a GitHub release and is not on npm yet, in two jobs. **build** (read-only permissions) runs the drift check, typecheck, tests, coverage, build and the full conformance suite on the released commit (the tag `v<version>` release-please created, never the newer `main`), then `npm pack`s the tarball as a workflow artifact. **publish** (`id-token: write`) checks out nothing and runs no project code: it downloads that tarball, checks its `package.json` (name, version, not `private`) and runs `npm publish <tarball> --provenance --access public`. Needs `RELEASE_ENABLED`, and the `CONFORMANCE_READ_TOKEN` secret: without it the build job fails instead of publishing. |
-
-- **Token.** Opening release pull requests needs a `RELEASE_PLEASE_TOKEN` secret with permission to create pull requests (a fine-grained token for this repository with contents, pull requests and issues write access).
-- **npm.** Publishing authenticates with npm trusted publishing (OIDC, the publish job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `@reatch/sdk`. No npm token is stored.
-- **To release, a maintainer** sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`. The first release is pinned to 0.1.0 by `release-as` in `release-please-config.json`; remove that line in the commit right after the 0.1.0 release is tagged, or every later release pull request proposes 0.1.0 again. `package.json` must not be `"private": true` (npm refuses to publish a private package); it is not.
+Development and release notes are in [CONTRIBUTING.md](https://github.com/ReachTechnologies-inside/reatch-node/blob/main/CONTRIBUTING.md).
 
 ## Licence
 
