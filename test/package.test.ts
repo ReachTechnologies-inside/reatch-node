@@ -65,7 +65,7 @@ describe('README', () => {
           skipLibCheck: false,
           typeRoots: [join(root, 'node_modules/@types')],
           types: ['node'],
-          paths: { reatch: [join(root, 'dist/index.d.ts')] },
+          paths: { '@reatch/sdk': [join(root, 'dist/index.d.ts')] },
         },
         files: ['context.d.ts', ...files],
       }),

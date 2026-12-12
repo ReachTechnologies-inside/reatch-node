@@ -1,9 +1,9 @@
-# reatch
+# @reatch/sdk
 
 The official Node.js and TypeScript library for the [re@ch](https://reatch.eu) email API.
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 const reatch = new Reatch(process.env.REATCH_API_KEY);
 await reatch.emails.send({ from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Thanks for your order.</p>' });
 ```
@@ -16,13 +16,13 @@ await reatch.emails.send({ from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', 
 ## Install
 
 ```sh
-npm install reatch
+npm install @reatch/sdk
 ```
 
 ## Configuration
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 
 // The key: the argument, else REATCH_API_KEY.
 const reatch = new Reatch(process.env.REATCH_API_KEY);
@@ -52,7 +52,7 @@ console.log(reatch.mode, custom.mode); // 'live' for rch_live_ keys, 'test' for 
 ## Sending
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -85,7 +85,7 @@ Fields are `camelCase` (`replyTo`, `scheduledAt`) and converted to the API's `sn
 Each resource group of the API is a property of the client: `emails` (with `attachments`, `recipients`, `events`), `batch`, `domains` (with `dnsSetup`), `apiKeys`, `webhooks` (with `deliveries`), `suppressions`, `privacy` and `usage`. A method takes the path parameters first, then the body or query object, then the request options:
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -96,14 +96,14 @@ const email = await reatch.emails.get('0b5c9f9e-6b0a-4c1e-9a43-0d4cbbd1f9a7', { 
 console.log(email.status, email.createdAt.toISOString());
 ```
 
-Every request, response and event type is exported: `import type { Email, Domain, WebhookEvent } from 'reatch'`.
+Every request, response and event type is exported: `import type { Email, Domain, WebhookEvent } from '@reatch/sdk'`.
 
 ## Calling any operation
 
 `reatch.request()` calls any path with a request in wire form (snake_case names, dates as strings) and gives the answer back untouched, with no name or date conversion in either direction:
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -138,7 +138,7 @@ Every method throws on failure, so a forgotten error check cannot look like a su
 API errors carry `status`, `type`, `code`, `message`, `param`, `details`, `requestId`, `docsUrl` and the response `headers`. Branch on `code`:
 
 ```ts
-import { InvalidRequestError, RateLimitError, Reatch, SendRateRestrictedError } from 'reatch';
+import { InvalidRequestError, RateLimitError, Reatch, SendRateRestrictedError } from '@reatch/sdk';
 
 const reatch = new Reatch();
 const email = { from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', subject: 'Your invoice', html: '<p>Order 1042</p>' };
@@ -182,7 +182,7 @@ Every POST carries an `Idempotency-Key`. The library generates one (a UUIDv4) pe
 Pass your own key, for example a business id, to deduplicate across processes and restarts; it is sent verbatim. When the API answers with the stored response of an earlier call with the same key, `idempotentReplayed` is `true` in the response metadata:
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -200,7 +200,7 @@ console.log(response.headers.get('RateLimit-Remaining'));
 The timeout applies to each attempt (default 30 s); an attempt that times out is retried like a network error. Pass an `AbortSignal` to cancel a call: it rejects with the signal's reason and is not retried.
 
 ```ts
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 
 const reatch = new Reatch(undefined, { timeout: 10_000 });
 
@@ -213,7 +213,7 @@ console.log(domains.data.length);
 A list method returns its first page (`data`, `hasMore`, `nextCursor`, `prevCursor`, `nextPage()`). Iterate it with `for await` to walk every item of every page:
 
 ```ts
-import { Reatch, type Page, type Suppression } from 'reatch';
+import { Reatch, type Page, type Suppression } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -237,7 +237,7 @@ Each next page is requested with the cursor the API returned, unchanged, and the
 Pass the **raw body** exactly as received (a string, `Buffer`, `Uint8Array` or `ArrayBuffer`), never JSON that was parsed and serialised again. `headers` may be a Fetch `Headers` or a plain object such as Node's `req.headers`.
 
 ```ts
-import { Reatch, WebhookVerificationError } from 'reatch';
+import { Reatch, WebhookVerificationError } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -280,7 +280,7 @@ npm install @react-email/render
 ```
 
 ```tsx
-import { Reatch } from 'reatch';
+import { Reatch } from '@reatch/sdk';
 import { InvoiceEmail } from './emails/invoice';
 
 const reatch = new Reatch();
@@ -332,7 +332,7 @@ Releases are off until beta. `.github/workflows/release.yml` has two switches:
 | Repository variable `PUBLISH_ENABLED=true` | **npm publish** of a version that has a GitHub release and is not on npm yet, in two jobs. **build** (read-only permissions) runs the drift check, typecheck, tests, coverage, build and the full conformance suite on the released commit, then `npm pack`s the tarball as a workflow artifact. **publish** (`id-token: write`) checks out nothing and runs no project code: it downloads that tarball, checks its `package.json` (name, version, not `private`) and runs `npm publish <tarball> --provenance --access public`. Needs `RELEASE_ENABLED`, and the `CONFORMANCE_READ_TOKEN` secret: without it the build job fails instead of publishing. |
 
 - **Token.** Opening release pull requests needs a `RELEASE_PLEASE_TOKEN` secret with permission to create pull requests (a fine-grained token for this repository with contents, pull requests and issues write access).
-- **npm.** Publishing authenticates with npm trusted publishing (OIDC, the publish job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `reatch`. No npm token is stored.
+- **npm.** Publishing authenticates with npm trusted publishing (OIDC, the publish job's `id-token: write`): on npmjs.com, add this repository and the `release.yml` workflow as the trusted publisher of `@reatch/sdk`. No npm token is stored.
 - **At beta, a maintainer** removes `"private": true` from `package.json` (npm refuses to publish a private package), sets `RELEASE_PLEASE_TOKEN`, configures the trusted publisher, then sets `RELEASE_ENABLED` and `PUBLISH_ENABLED` to `true`.
 
 ## Licence

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 re@ch
 //
-// The public entry point of `reatch`.
+// The public entry point of `@reatch/sdk`.
 
 export { Reatch } from './client.ts';
 export type { ClientOptions, Mode } from './config.ts';

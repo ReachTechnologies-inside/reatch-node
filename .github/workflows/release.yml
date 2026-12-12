@@ -99,8 +99,8 @@ jobs:
           if ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "::notice::v$version has no GitHub release: nothing to publish."
             echo "publish=false" >> "$GITHUB_OUTPUT"
-          elif [ -n "$(npm view "reatch@$version" version 2> /dev/null)" ]; then
-            echo "::notice::reatch@$version is already on npm."
+          elif [ -n "$(npm view "@reatch/sdk@$version" version 2> /dev/null)" ]; then
+            echo "::notice::@reatch/sdk@$version is already on npm."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -162,13 +162,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/package"
           npm pack --pack-destination "$RUNNER_TEMP/package"
-          test -f "$RUNNER_TEMP/package/reatch-$VERSION.tgz"
+          test -f "$RUNNER_TEMP/package/reatch-sdk-$VERSION.tgz"
 
       - uses: actions/upload-artifact@v7
         if: steps.version.outputs.publish == 'true'
         with:
           name: npm-package
-          path: ${{ runner.temp }}/package/reatch-${{ steps.version.outputs.version }}.tgz
+          path: ${{ runner.temp }}/package/reatch-sdk-${{ steps.version.outputs.version }}.tgz
           if-no-files-found: error
           retention-days: 1
 
@@ -202,15 +202,15 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          tarball="$RUNNER_TEMP/package/reatch-$VERSION.tgz"
+          tarball="$RUNNER_TEMP/package/reatch-sdk-$VERSION.tgz"
           if [ "$(find "$RUNNER_TEMP/package" -type f | wc -l)" -ne 1 ] || [ ! -f "$tarball" ]; then
-            echo "::error::the npm-package artifact must hold exactly reatch-$VERSION.tgz."
+            echo "::error::the npm-package artifact must hold exactly reatch-sdk-$VERSION.tgz."
             exit 1
           fi
           tar -xzOf "$tarball" package/package.json | node -e "
             const pkg = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-            if (pkg.name !== 'reatch' || pkg.version !== process.env.VERSION) {
-              console.log('::error::the tarball holds ' + pkg.name + '@' + pkg.version + ', not reatch@' + process.env.VERSION + '.');
+            if (pkg.name !== '@reatch/sdk' || pkg.version !== process.env.VERSION) {
+              console.log('::error::the tarball holds ' + pkg.name + '@' + pkg.version + ', not @reatch/sdk@' + process.env.VERSION + '.');
               process.exit(1);
             }
             if (pkg.private) {
@@ -221,4 +221,4 @@ jobs:
       - name: Publish
         env:
           VERSION: ${{ needs.build.outputs.version }}
-        run: npm publish "$RUNNER_TEMP/package/reatch-$VERSION.tgz" --provenance --access public --ignore-scripts
+        run: npm publish "$RUNNER_TEMP/package/reatch-sdk-$VERSION.tgz" --provenance --access public --ignore-scripts

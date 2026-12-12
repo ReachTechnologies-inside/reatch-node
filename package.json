@@ -1,5 +1,5 @@
 {
-  "name": "reatch",
+  "name": "@reatch/sdk",
   "version": "0.1.0",
   "private": true,
   "description": "Official Node.js and TypeScript library for the re@ch email API.",
