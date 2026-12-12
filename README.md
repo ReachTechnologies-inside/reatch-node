@@ -13,6 +13,8 @@ await reatch.emails.send({ from: 'Lena <lena@acme.eu>', to: 'jonas@example.de', 
 - Runs on Node.js 22 or later, Bun and Deno (all three are tested in CI). Other runtimes with a global `fetch`, such as edge workers, are supported when you pass the key explicitly (not tested in CI yet).
 - No telemetry: the library sends nothing anywhere except the API you configure.
 
+Documentation: [Quickstart for TypeScript](https://docs.reatch.eu/quickstart/typescript). Moving from another provider? See the [migration guide](https://docs.reatch.eu/migrate/resend).
+
 ## Install
 
 ```sh
