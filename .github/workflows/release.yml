@@ -1,4 +1,4 @@
-# Releases, off until enabled (README "Releasing"). Each job has its own switch, a repository variable:
+# Releases, off until enabled (RELEASING.md). Each job has its own switch, a repository variable:
 #
 #   RELEASE_ENABLED=true  release-please: creates the tag and GitHub release of a merged release pull
 #                         request, then opens or updates the next release pull request from the
@@ -58,6 +58,7 @@ jobs:
           --config-file release-please-config.json --manifest-file .release-please-manifest.json
 
       - name: Open or update the release pull request
+        continue-on-error: true
         env:
           TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
         run: >-
@@ -118,6 +119,27 @@ jobs:
           path: reatch-node
           persist-credentials: false
 
+      # The conformance checkout (it uses CONFORMANCE_READ_TOKEN) comes before any step that installs
+      # dependencies or runs project code, so none of that code can read the token from the runner.
+      # A release is never published without the conformance suite passing on this commit.
+      - name: Conformance token
+        if: steps.version.outputs.publish == 'true'
+        env:
+          CONFORMANCE_READ_TOKEN: ${{ secrets.CONFORMANCE_READ_TOKEN }}
+        run: |
+          if [ -z "$CONFORMANCE_READ_TOKEN" ]; then
+            echo "::error::CONFORMANCE_READ_TOKEN is not set: the conformance suite cannot run, so the release is not published."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.version.outputs.publish == 'true'
+        with:
+          repository: ${{ github.repository_owner }}/reatch-sdk-conformance
+          token: ${{ secrets.CONFORMANCE_READ_TOKEN }}
+          path: reatch-sdk-conformance
+          persist-credentials: false
+
       - name: Released commit
         if: steps.version.outputs.publish == 'true'
         env:
@@ -134,18 +156,7 @@ jobs:
       - name: Package is public
         if: steps.version.outputs.publish == 'true'
         run: |
-          node -e "if (require('./package.json').private) { console.log('::error::package.json has \"private\": true; remove it to publish (README, Releasing).'); process.exit(1); }"
-
-      # A release is never published without the conformance suite passing on this commit.
-      - name: Conformance token
-        if: steps.version.outputs.publish == 'true'
-        env:
-          CONFORMANCE_READ_TOKEN: ${{ secrets.CONFORMANCE_READ_TOKEN }}
-        run: |
-          if [ -z "$CONFORMANCE_READ_TOKEN" ]; then
-            echo "::error::CONFORMANCE_READ_TOKEN is not set: the conformance suite cannot run, so the release is not published."
-            exit 1
-          fi
+          node -e "if (require('./package.json').private) { console.log('::error::package.json has \"private\": true; remove it to publish (RELEASING.md).'); process.exit(1); }"
 
       - name: Install
         if: steps.version.outputs.publish == 'true'
@@ -159,14 +170,6 @@ jobs:
           npm test
           npm run coverage
           npm run build
-
-      - uses: actions/checkout@v7
-        if: steps.version.outputs.publish == 'true'
-        with:
-          repository: ${{ github.repository_owner }}/reatch-sdk-conformance
-          token: ${{ secrets.CONFORMANCE_READ_TOKEN }}
-          path: reatch-sdk-conformance
-          persist-credentials: false
 
       # Builds dist/ (the reatch-conformance command).
       - name: Install the conformance suite
@@ -194,7 +197,7 @@ jobs:
           name: npm-package
           path: ${{ runner.temp }}/package/reatch-sdk-${{ steps.version.outputs.version }}.tgz
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   # Holds id-token: write, so it checks out nothing and runs no project code (no npm ci, no npm scripts:
   # npm publish of a tarball runs none).
@@ -237,8 +240,12 @@ jobs:
               console.log('::error::the tarball holds ' + pkg.name + '@' + pkg.version + ', not @reatch/sdk@' + process.env.VERSION + '.');
               process.exit(1);
             }
+            if (!pkg.repository || !pkg.repository.url) {
+              console.log('::error::the packed package.json has no repository.url, which npm provenance requires.');
+              process.exit(1);
+            }
             if (pkg.private) {
-              console.log('::error::the packed package.json has \"private\": true; remove it to publish (README, Releasing).');
+              console.log('::error::the packed package.json has \"private\": true; remove it to publish (RELEASING.md).');
               process.exit(1);
             }"
 
