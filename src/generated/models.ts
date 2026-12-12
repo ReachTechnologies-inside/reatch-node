@@ -3,6 +3,7 @@
 // Do not edit: change the API document, pin it and run `npm run gen`.
 
 import type { Sdk, SdkInput } from '../convert.ts';
+import type { UnknownWebhookEvent } from '../webhooks.ts';
 import type { components, operations } from './types.ts';
 
 type Schemas = components['schemas'];
@@ -160,9 +161,9 @@ export type WebhookCreated = Sdk<Schemas["WebhookCreated"]>;
 
 export type WebhookDeleted = Sdk<Schemas["WebhookDeleted"]>;
 
-export type WebhookDelivery = Sdk<Schemas["WebhookDelivery"]>;
+export type WebhookDelivery = Omit<Sdk<Schemas["WebhookDelivery"]>, 'payload'> & { payload: WebhookEvent | UnknownWebhookEvent };
 
-export type WebhookDeliveryList = Sdk<Schemas["WebhookDeliveryList"]>;
+export type WebhookDeliveryList = Omit<Sdk<Schemas["WebhookDeliveryList"]>, 'data'> & { data: WebhookDelivery[] };
 
 /**
  * A webhook event exactly as it is sent (signed) to the endpoint. Discriminated by `type`.
@@ -257,6 +258,27 @@ export type WebhookEventWebhookTest = Sdk<Schemas["WebhookEventWebhookTest"]>;
 export type WebhookList = Sdk<Schemas["WebhookList"]>;
 
 export type WebhookSecretRotated = Sdk<Schemas["WebhookSecretRotated"]>;
+
+/** The `type` of every webhook event this version of the SDK knows. */
+export const WEBHOOK_EVENT_TYPES: ReadonlySet<string> = new Set([
+  "account.usage_threshold",
+  "domain.created",
+  "domain.deleted",
+  "domain.updated",
+  "email.bounced",
+  "email.canceled",
+  "email.complained",
+  "email.delivered",
+  "email.delivery_delayed",
+  "email.failed",
+  "email.scheduled",
+  "email.sent",
+  "email.suppressed",
+  "privacy.request.completed",
+  "suppression.added",
+  "suppression.removed",
+  "webhook.test"
+]);
 
 /** The query parameters of `apiKeys.list`. */
 export type ListApiKeysParams = SdkInput<Query<"listApiKeys">>;

@@ -239,7 +239,7 @@ Each next page is requested with the cursor the API returned, unchanged, and the
 Pass the **raw body** exactly as received (a string, `Buffer`, `Uint8Array` or `ArrayBuffer`), never JSON that was parsed and serialised again. `headers` may be a Fetch `Headers` or a plain object such as Node's `req.headers`.
 
 ```ts
-import { Reatch, WebhookVerificationError } from '@reatch/sdk';
+import { Reatch, WebhookVerificationError, isKnownEvent } from '@reatch/sdk';
 
 const reatch = new Reatch();
 
@@ -253,6 +253,12 @@ export async function handleWebhook(request: Request): Promise<Response> {
     throw error;
   }
 
+  if (!isKnownEvent(event)) {
+    // An event type newer than this version of the library: it is returned, not refused.
+    console.log('unhandled event', event.type);
+    return new Response(null, { status: 204 });
+  }
+
   switch (event.type) {
     case 'email.bounced':
       console.log(event.data.recipient, event.data.bounce.type); // typed for this event
@@ -260,16 +266,14 @@ export async function handleWebhook(request: Request): Promise<Response> {
     case 'email.delivered':
       console.log(event.data.emailId);
       break;
-    default:
-      // Keep a default branch, even in an exhaustive switch: an event type newer than this version
-      // of the library is returned (typed as UnknownWebhookEvent in the docs), not refused.
-      console.log('unhandled event', event.type);
   }
   return new Response(null, { status: 204 });
 }
 ```
 
-The returned type is the union of the event types this version knows, so `event.data` narrows on `event.type`. An event of a newer type still verifies and is returned with the same envelope; `UnknownWebhookEvent` describes it. The payload is not validated against a schema, and fields the library does not know are kept under their wire names.
+`verify` returns `WebhookEvent | UnknownWebhookEvent`. `isKnownEvent(event)` is true when this version of the library knows the event's `type`; it narrows `event` to `WebhookEvent`, a union on `type`, so `event.data` narrows in a `switch (event.type)`. An event of a newer type still verifies and is returned with the same envelope as an `UnknownWebhookEvent` (`data` is `unknown`). `isKnownEvent` never throws. The payload is not validated against a schema, and fields the library does not know are kept under their wire names.
+
+The `payload` of a webhook delivery (`reatch.webhooks.deliveries.get`, `list`, `replay`) has the same type, so the same check applies.
 
 `REATCH_WEBHOOK_SECRET` is your own variable; the library does not read it.
 

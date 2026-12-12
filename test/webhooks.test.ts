@@ -2,7 +2,7 @@
 // Copyright (c) 2026 re@ch
 import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { Reatch, WebhookVerificationError, type WebhookEvent } from '../src/index.ts';
+import { Reatch, WebhookVerificationError, isKnownEvent, type UnknownWebhookEvent, type WebhookDelivery, type WebhookEvent } from '../src/index.ts';
 
 const SECRET = 'whsec_tL2gV8g7w/Hk9Ch4Dob6vUsbHrXKvaF5dNVPyI7WRM0=';
 const OTHER_SECRET = 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw';
@@ -66,7 +66,7 @@ describe('webhooks.verify', () => {
       data: { emailId: 'e1', subject: 'Bestätigung ✓ 🥐', tags: { order_ref: 'A-1042', userId: '42' }, bounce: { subType: 'general', smtpStatus: '550 5.1.1' } },
     });
     expect((event as { createdAt: Date }).createdAt).toEqual(new Date('2026-12-09T09:59:58.412Z'));
-    if (event.type === 'email.bounced') expect(event.data.bounce.type).toBe('permanent');
+    if (isKnownEvent(event) && event.type === 'email.bounced') expect(event.data.bounce.type).toBe('permanent');
   });
 
   it('verifies the Standard Webhooks known-answer vector', () => {
@@ -231,8 +231,72 @@ describe('webhooks.verify', () => {
   });
 
   it('types: a discriminated union on type', () => {
-    expectTypeOf(reatch.webhooks.verify).returns.toEqualTypeOf<WebhookEvent>();
+    expectTypeOf(reatch.webhooks.verify).returns.toEqualTypeOf<WebhookEvent | UnknownWebhookEvent>();
     expectTypeOf<Extract<WebhookEvent, { type: 'email.bounced' }>['data']['bounce']['type']>().toEqualTypeOf<'permanent' | 'transient' | 'undetermined'>();
     expectTypeOf<Extract<WebhookEvent, { type: 'email.bounced' }>['createdAt']>().toEqualTypeOf<Date>();
+  });
+
+  it('types: isKnownEvent narrows the union, and data with it in a switch', () => {
+    at(NOW);
+    const event = reatch.webhooks.verify({ payload: BODY, headers: headers(), secret: SECRET });
+    if (isKnownEvent(event)) {
+      expectTypeOf(event).toEqualTypeOf<WebhookEvent>();
+      switch (event.type) {
+        case 'email.bounced':
+          expectTypeOf(event.data.bounce.type).toEqualTypeOf<'permanent' | 'transient' | 'undetermined'>();
+          expect(event.data.bounce.type).toBe('permanent');
+          break;
+        default:
+          throw new Error('expected email.bounced');
+      }
+    } else {
+      expectTypeOf(event).toEqualTypeOf<UnknownWebhookEvent>();
+      throw new Error('expected a known event');
+    }
+  });
+
+  it('returns an event of an unknown type as received', () => {
+    const body = JSON.stringify({ ...EVENT, type: 'brand.new', data: { brand_new: { innerKey: 1 } } });
+    at(NOW);
+    const event = reatch.webhooks.verify({ payload: body, headers: headers(sign(body)), secret: SECRET });
+    expect(isKnownEvent(event)).toBe(false);
+    expect(event).toMatchObject({ id: 'evt_1', object: 'event', type: 'brand.new', apiVersion: 'v1', livemode: false, data: { brand_new: { innerKey: 1 } } });
+    expect(event.createdAt).toEqual(new Date('2026-12-09T09:59:58.412Z'));
+  });
+});
+
+describe('isKnownEvent', () => {
+  it('is true for a known type, false for a newer one, and never throws', () => {
+    const base = { id: 'e', object: 'event', apiVersion: 'v1', livemode: false, createdAt: new Date(), data: {} };
+    expect(isKnownEvent({ ...base, type: 'email.bounced' } as unknown as UnknownWebhookEvent)).toBe(true);
+    expect(isKnownEvent({ ...base, type: 'brand.new' } as UnknownWebhookEvent)).toBe(false);
+    for (const bad of [{}, { type: 3 }, { type: null }, null, undefined, 'email.bounced']) {
+      expect(isKnownEvent(bad as unknown as UnknownWebhookEvent)).toBe(false);
+    }
+  });
+});
+
+describe('webhook deliveries', () => {
+  it('types the payload as a known or unknown event, and converts an unknown one without loss', async () => {
+    const delivery = {
+      id: 'dl1',
+      object: 'webhook_delivery',
+      event_id: 'evt_1',
+      event_type: 'brand.new',
+      status: 'pending',
+      attempt_count: 0,
+      next_attempt_at: null,
+      created_at: '2026-12-09T10:00:00.000Z',
+      payload: { ...EVENT, type: 'brand.new', data: { brand_new: { innerKey: 1 } } },
+    };
+    const fetch = vi.fn(async () => new Response(JSON.stringify(delivery), { status: 200, headers: { 'content-type': 'application/json' } }));
+    const client = new Reatch('rch_test_key', { fetch: fetch as never });
+    const got = await client.webhooks.deliveries.get('w1', 'dl1');
+    expectTypeOf(got).toEqualTypeOf<WebhookDelivery>();
+    expectTypeOf(got.payload).toEqualTypeOf<WebhookEvent | UnknownWebhookEvent>();
+    expect(got.createdAt).toEqual(new Date('2026-12-09T10:00:00.000Z'));
+    expect(isKnownEvent(got.payload)).toBe(false);
+    expect(got.payload).toMatchObject({ type: 'brand.new', apiVersion: 'v1', data: { brand_new: { innerKey: 1 } } });
+    expect(got.payload.createdAt).toEqual(new Date('2026-12-09T09:59:58.412Z'));
   });
 });

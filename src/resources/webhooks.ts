@@ -19,7 +19,7 @@ import type {
   WebhookSecretRotated,
 } from '../generated/models.ts';
 import type { PagePromise } from '../pagination.ts';
-import { verifyWebhook, type VerifyWebhookParams } from '../webhooks.ts';
+import { verifyWebhook, type UnknownWebhookEvent, type VerifyWebhookParams } from '../webhooks.ts';
 import { APIResource, call, page, type Item } from './resource.ts';
 
 /** `reatch.webhooks.deliveries.attempts` */
@@ -99,13 +99,14 @@ export class Webhooks extends APIResource {
    *
    * ```ts
    * const event = reatch.webhooks.verify({ payload: rawBody, headers: request.headers, secret: process.env.REATCH_WEBHOOK_SECRET! });
-   * switch (event.type) {
-   *   case 'email.bounced': console.log(event.data.bounce.type); break;
-   *   default: // also an event type newer than this SDK: it is returned, not refused
-   * }
+   * if (isKnownEvent(event)) {
+   *   switch (event.type) {
+   *     case 'email.bounced': console.log(event.data.bounce.type); break;
+   *   }
+   * } // else an event type newer than this SDK: it is returned, not refused
    * ```
    */
-  verify(params: VerifyWebhookParams): WebhookEvent {
+  verify(params: VerifyWebhookParams): WebhookEvent | UnknownWebhookEvent {
     return verifyWebhook(params);
   }
 }

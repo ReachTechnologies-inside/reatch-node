@@ -25,6 +25,7 @@ export {
   WebhookVerificationError,
 } from './errors.ts';
 export type { ReactEmailField, ReactEmailNode } from './react.ts';
+export { isKnownEvent } from './webhooks.ts';
 export type { UnknownWebhookEvent, VerifyWebhookParams, WebhookHeaders } from './webhooks.ts';
 export type { SendEmailParams } from './resources/emails.ts';
 export type { SendBatchParams } from './resources/batch.ts';

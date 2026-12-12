@@ -11,7 +11,7 @@
 
 import { fromWire } from './convert.ts';
 import { WebhookVerificationError } from './errors.ts';
-import type { WebhookEvent } from './generated/models.ts';
+import { WEBHOOK_EVENT_TYPES, type WebhookEvent } from './generated/models.ts';
 import { shapes } from './generated/shapes.ts';
 import { hmacSha256 } from './hmac.ts';
 
@@ -34,7 +34,7 @@ export interface VerifyWebhookParams {
 
 /**
  * An event of a type this SDK version does not know yet (a newer API release). `verify` returns it
- * as received in SDK form; its `type` is not one of `WebhookEvent`'s, so handle it in a `default:` branch.
+ * as received in SDK form; its `type` is not one of `WebhookEvent`'s. Narrow with `isKnownEvent`.
  */
 export interface UnknownWebhookEvent {
   id: string;
@@ -44,6 +44,16 @@ export interface UnknownWebhookEvent {
   livemode: boolean;
   createdAt: Date;
   data: unknown;
+}
+
+/**
+ * True when this version of the SDK knows the event's `type`, which narrows `event` to `WebhookEvent`
+ * (and `event.data` with it, in a `switch (event.type)`). False for a newer type, and for a value with
+ * no string `type`; never throws.
+ */
+export function isKnownEvent(event: WebhookEvent | UnknownWebhookEvent): event is WebhookEvent {
+  const type = (event as { type?: unknown } | null | undefined)?.type;
+  return typeof type === 'string' && WEBHOOK_EVENT_TYPES.has(type);
 }
 
 export const DEFAULT_WEBHOOK_TOLERANCE_SECONDS = 300;
@@ -105,7 +115,7 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 /** Verifies a webhook and returns its event (see `VerifyWebhookParams`); throws WebhookVerificationError. */
-export function verifyWebhook(params: VerifyWebhookParams): WebhookEvent {
+export function verifyWebhook(params: VerifyWebhookParams): WebhookEvent | UnknownWebhookEvent {
   const { headers } = params;
   const tolerance = params.toleranceSeconds ?? DEFAULT_WEBHOOK_TOLERANCE_SECONDS;
   if (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0) {
@@ -146,5 +156,5 @@ export function verifyWebhook(params: VerifyWebhookParams): WebhookEvent {
   if (typeof event !== 'object' || event === null || Array.isArray(event)) {
     throw new WebhookVerificationError('The signed payload is not a JSON object.');
   }
-  return fromWire(event, shapes.WebhookEvent) as WebhookEvent;
+  return fromWire(event, shapes.WebhookEvent) as WebhookEvent | UnknownWebhookEvent;
 }

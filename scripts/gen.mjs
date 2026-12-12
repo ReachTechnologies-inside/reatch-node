@@ -386,6 +386,7 @@ function docComment(text, indent = '') {
 const pascal = (id) => id[0].toUpperCase() + id.slice(1);
 let modelsTs = `${HEADER}
 import type { Sdk, SdkInput } from '../convert.ts';
+import type { UnknownWebhookEvent } from '../webhooks.ts';
 import type { components, operations } from './types.ts';
 
 type Schemas = components['schemas'];
@@ -396,9 +397,23 @@ for (const name of Object.keys(schemas).sort()) {
   const input = inputRefs.has(name);
   if (!output && !input) continue;
   const comment = docComment(schemas[name].description);
+  // A delivery's payload is a webhook event, which may be of a type newer than this SDK: the same
+  // union `webhooks.verify` returns. `WebhookDeliveryList` carries the same item type.
+  if (output && name === 'WebhookDelivery') {
+    modelsTs += `\n${comment}export type ${name} = Omit<Sdk<Schemas[${JSON.stringify(name)}]>, 'payload'> & { payload: WebhookEvent | UnknownWebhookEvent };\n`;
+    continue;
+  }
+  if (output && name === 'WebhookDeliveryList') {
+    modelsTs += `\n${comment}export type ${name} = Omit<Sdk<Schemas[${JSON.stringify(name)}]>, 'data'> & { data: WebhookDelivery[] };\n`;
+    continue;
+  }
   if (output) modelsTs += `\n${comment}export type ${name} = Sdk<Schemas[${JSON.stringify(name)}]>;\n`;
   if (input) modelsTs += `\n${comment}export type ${output ? `${name}Input` : name} = SdkInput<Schemas[${JSON.stringify(name)}]>;\n`;
 }
+// The event types this version knows (the document's discriminator mapping), for `isKnownEvent`.
+const eventTypes = Object.keys(schemas.WebhookEvent?.discriminator?.mapping ?? {}).sort();
+if (eventTypes.length === 0) throw new Error('WebhookEvent has no discriminator mapping');
+modelsTs += `\n/** The \`type\` of every webhook event this version of the SDK knows. */\nexport const WEBHOOK_EVENT_TYPES: ReadonlySet<string> = new Set(${JSON.stringify(eventTypes, null, 2)});\n`;
 for (const op of operations) {
   if (op.queryShape === null || !exposed(op.sdkMethod, op.phase)) continue;
   modelsTs += `\n/** The query parameters of \`${op.sdkMethod}\`. */\nexport type ${pascal(op.operationId)}Params = SdkInput<Query<${JSON.stringify(op.operationId)}>>;\n`;
