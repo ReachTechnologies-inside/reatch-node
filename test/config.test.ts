@@ -57,7 +57,7 @@ describe('resolveConfig', () => {
   });
 
   it('reads no other environment variable', () => {
-    const env = { RESEND_API_KEY: 're_x', REATCH_KEY: 'rch_live_x', API_KEY: 'x', REATCH_TIMEOUT: '1' };
+    const env = { OTHER_API_KEY: 'other_x', REATCH_KEY: 'rch_live_x', API_KEY: 'x', REATCH_TIMEOUT: '1' };
     expect(resolveConfig(undefined, {}, env)).toMatchObject({ apiKey: null, timeout: 30_000 });
   });
 });
