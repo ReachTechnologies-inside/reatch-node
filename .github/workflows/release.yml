@@ -1,4 +1,4 @@
-# Releases, off until beta (README "Releasing"). Each job has its own switch, a repository variable:
+# Releases, off until enabled (README "Releasing"). Each job has its own switch, a repository variable:
 #
 #   RELEASE_ENABLED=true  release-please: creates the tag and GitHub release of a merged release pull
 #                         request, then opens or updates the next release pull request from the
@@ -10,6 +10,9 @@
 # conformance suite, and packs the npm tarball as a workflow artifact. publish (id-token: write) checks
 # out nothing and runs no project code: it downloads that tarball and publishes it, so no install
 # script or test can mint the npm OIDC token.
+#
+# build checks out the release tag v<version> that release-please created, never the newer HEAD of
+# main, so a re-run or a later push cannot publish other code under a released version.
 #
 # Opening release pull requests needs the RELEASE_PLEASE_TOKEN secret, a token allowed to create pull
 # requests. Publishing uses npm trusted publishing (OIDC): no npm token is stored. It also needs the
@@ -105,6 +108,27 @@ jobs:
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Everything from here on runs on the released commit: the tag release-please created for this
+      # version, not main's HEAD, which may already hold later commits under the same version.
+      - uses: actions/checkout@v7
+        if: steps.version.outputs.publish == 'true'
+        with:
+          ref: refs/tags/v${{ steps.version.outputs.version }}
+          path: reatch-node
+          persist-credentials: false
+
+      - name: Released commit
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tagged=$(node -p "require('./package.json').version")
+          if [ "$tagged" != "$VERSION" ]; then
+            echo "::error::the tag v$VERSION holds version $tagged, not $VERSION."
+            exit 1
+          fi
+          echo "::notice::building @reatch/sdk $VERSION from v$VERSION ($(git rev-parse HEAD))."
 
       # Fails early; the publish job checks the packed package.json again.
       - name: Package is public
