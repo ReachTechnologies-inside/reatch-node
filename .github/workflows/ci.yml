@@ -41,6 +41,26 @@ jobs:
           cache: npm
           cache-dependency-path: reatch-node/package-lock.json
 
+      - name: Check the conformance token
+        id: token
+        env:
+          CONFORMANCE_READ_TOKEN: ${{ secrets.CONFORMANCE_READ_TOKEN }}
+        run: |
+          if [ -z "$CONFORMANCE_READ_TOKEN" ]; then
+            echo "::notice::CONFORMANCE_READ_TOKEN is not set: the conformance suite is skipped."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present == 'true'
+        with:
+          repository: ${{ env.CONFORMANCE_REPO }}
+          token: ${{ secrets.CONFORMANCE_READ_TOKEN }}
+          path: reatch-sdk-conformance
+          persist-credentials: false
+
       - name: Install
         working-directory: reatch-node
         run: npm ci
@@ -70,26 +90,6 @@ jobs:
       - name: Method coverage of the pinned API document
         working-directory: reatch-node
         run: npm run coverage
-
-      - name: Check the conformance token
-        id: token
-        env:
-          CONFORMANCE_READ_TOKEN: ${{ secrets.CONFORMANCE_READ_TOKEN }}
-        run: |
-          if [ -z "$CONFORMANCE_READ_TOKEN" ]; then
-            echo "::notice::CONFORMANCE_READ_TOKEN is not set: the conformance suite is skipped."
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/checkout@v7
-        if: steps.token.outputs.present == 'true'
-        with:
-          repository: ${{ env.CONFORMANCE_REPO }}
-          token: ${{ secrets.CONFORMANCE_READ_TOKEN }}
-          path: reatch-sdk-conformance
-          persist-credentials: false
 
       # Builds dist/ (the reatch-conformance command).
       - name: Install the conformance suite
