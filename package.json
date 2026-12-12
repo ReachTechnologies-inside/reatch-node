@@ -3,6 +3,24 @@
   "version": "0.1.0",
   "description": "Official Node.js and TypeScript library for the re@ch email API.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ReachTechnologies-inside/reatch-node.git"
+  },
+  "homepage": "https://docs.reatch.eu",
+  "bugs": {
+    "url": "https://github.com/ReachTechnologies-inside/reatch-node/issues"
+  },
+  "keywords": [
+    "email",
+    "email-api",
+    "transactional-email",
+    "sdk",
+    "typescript",
+    "webhooks",
+    "eu",
+    "reatch"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22"

@@ -28,6 +28,19 @@ describe('package contents', () => {
   });
 });
 
+describe('package.json', () => {
+  it('has the repository, homepage and bugs fields that npm provenance needs', () => {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+      repository?: { url?: string };
+      homepage?: string;
+      bugs?: { url?: string };
+    };
+    expect(pkg.repository?.url).toMatch(/^git\+https:\/\/github\.com\/.+\.git$/);
+    expect(pkg.homepage).toBeTruthy();
+    expect(pkg.bugs?.url).toBeTruthy();
+  });
+});
+
 describe('README', () => {
   const work = mkdtempSync(join(tmpdir(), 'reatch-readme-'));
   afterAll(() => rmSync(work, { recursive: true, force: true }));
